@@ -46,11 +46,11 @@ No. Rob Run uses Easy Anti-Cheat and bans third-party changes to the game client
 
 **One opt-in exception: the game log (beta).** In settings you can let the overlay read ROB RUN's own `Player.log` file on your PC (read-only), so the city timer starts and stops when you enter and leave Looty Bay, and a grow timer restarts when you use a grow table. It's **off by default** and should stay off until Kefir confirms it's allowed. The game may also not be writing that log at the moment.
 
-Even so, Kefir's rules are broad and they haven't said where the line is for separate apps. I'm asking Kefir to confirm the overlay is allowed. Until they answer, use it at your own risk, and no downloads are published.
+Even so, Kefir's rules are broad and they haven't said where the line is for separate apps. I've asked Kefir to confirm the overlay is allowed and haven't had an answer yet. Until they answer, use it at your own risk.
 
 ## Setup
 
-Downloads will be on the [Releases page](https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases) once Kefir confirms the overlay is allowed. Until then you can build it yourself (see below).
+**[Download the latest version](https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases/latest)** from the Releases page (Windows 10 or 11, 64-bit). Or build it yourself (see below).
 
 1. Install with `Rob-Run-Overlay-Setup-<version>.exe`: a short wizard (Next → I Agree → Install → Finish) with no admin rights needed. It adds desktop and Start menu shortcuts, starts the overlay, and can update itself. Or run `Rob-Run-Overlay-Portable-<version>.exe` without installing (it shows a download link when an update is out). New players get a short welcome card the first time; **Settings → Getting started** shows it again.
 2. In Rob Run, set the display mode to **borderless windowed**. In exclusive fullscreen nothing can show on top of the game.
