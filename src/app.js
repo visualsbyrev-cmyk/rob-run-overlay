@@ -439,8 +439,29 @@
     }
     if ('compact' in s && !!s.compact !== compact) setCompact(!!s.compact, true);
     if ('displays' in s) { displays = s.displays; $('#dashnext').hidden = displays < 2; }
+    if ('gameWatch' in s) $('#gamewatch').checked = s.gameWatch;
+    if ('startupAvailable' in s) { $('#startup').disabled = !s.startupAvailable; if (!s.startupAvailable) $('#startup').parentElement.title = 'Only in the installed or portable app'; }
+    if ('startup' in s) $('#startup').checked = s.startup;
+    if ('game' in s) { game = s.game; showGameState(); }
     if ('dash' in s && !!s.dash !== dash) applyDash(s.dash);
   };
+  // show with the game, start with Windows (main process does the work; this keeps the boxes in step)
+  let game = null;
+  function showGameState() {
+    $('#gamest').textContent = game == null ? 'The tray icon (by the clock) shows, hides or quits the overlay.'
+      : `ROB RUN is ${game ? 'running' : 'not running'}. The tray icon (by the clock) shows, hides or quits the overlay.`;
+  }
+  showGameState();
+  $('#gamewatch').addEventListener('change', async e => {
+    if (!api || !api.setGameWatch) return;
+    const r = await api.setGameWatch(e.target.checked).catch(() => null);
+    if (r) e.target.checked = r.gameWatch;
+  });
+  $('#startup').addEventListener('change', async e => {
+    if (!api || !api.setStartup) return;
+    const r = await api.setStartup(e.target.checked).catch(() => null);
+    if (r) e.target.checked = r.startup;
+  });
   $('#ctbtn').addEventListener('click', () => { if (api) api.setClickThrough(!clickThrough); });
   $('#lockbtn').addEventListener('click', () => { if (api && api.setLocked) api.setLocked(!locked); });
   $$('.snap [data-snap]').forEach(b => b.addEventListener('click', () => { if (api && api.snap) api.snap(b.dataset.snap); }));
@@ -564,7 +585,8 @@
     if (api.onUpdate) api.onUpdate(showUpdate);
     api.info().then(info => {
       showOpacity(Math.round((info.opacity || 0.94) * 100));
-      showWin({ clickThrough: info.clickThrough, locked: info.locked, compact: info.compact, displays: info.displays || 1, dash: info.dash });
+      showWin({ clickThrough: info.clickThrough, locked: info.locked, compact: info.compact, displays: info.displays || 1, dash: info.dash,
+        gameWatch: info.gameWatch !== false, startup: !!info.startup, startupAvailable: !!info.startupAvailable, game: info.game == null ? null : !!info.game });
       keyState = { keys: info.keys || {}, registered: info.registered || {} };
       renderKeys();
       $('#ver').textContent = 'v' + (info.version || '');

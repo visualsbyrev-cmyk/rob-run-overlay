@@ -1,0 +1,55 @@
+# Builds the Windows installer and portable .exe on GitHub's own Windows machines.
+# Runs by hand (Actions → Build → Run workflow) and for every version tag.
+#
+# Free open-source code signing (SignPath Foundation) only signs files built here, on
+# GitHub-hosted machines. Once the project is approved, a signing step goes after "Upload":
+#   - uses: signpath/github-action-submit-signing-request@v3
+#     with:
+#       api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+#       organization-id: <from SignPath>
+#       project-slug: rob-run-overlay
+#       signing-policy-slug: release-signing
+#       github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+#       wait-for-completion: true
+#       output-artifact-directory: signed
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Self-test (hidden)
+        run: npx electron . --smoke --smoke-dir="$env:RUNNER_TEMP\rro-smoke"
+
+      - name: Build installer and portable
+        run: npm run dist
+
+      - name: Upload
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: rob-run-overlay-${{ github.ref_name }}
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+          retention-days: 30

@@ -25,6 +25,7 @@ You also get:
 - Spoken alerts ("Five minutes left in the city", "Grow room one is ready") and Windows notifications when a timer finishes.
 - An alert when Kefir posts new patch notes.
 - Compact mode: a thin strip with your choice of the wipe clock, city timer, next timer and next step.
+- It shows itself when ROB RUN starts and hides when it closes, can start with Windows (waiting in the tray), and has a tray icon: click to show or hide, right-click for compact mode, the dashboard, click-through, start with Windows, updates and quit.
 - Pinned cards: the pin icon on a timer, heist card, the advisor's best buy or the next step puts just that card in its own small always-on-top window. Pins remember where you put them.
 - A second-monitor dashboard: the checklist, the timers and a third tab side by side on a whole screen.
 - Quick search (Ctrl+K in the overlay, or your own global hotkey): prices, cars, parts, keys, heists, checklist steps, tools and settings.
@@ -42,6 +43,7 @@ No. Rob Run uses Easy Anti-Cheat and bans third-party changes to the game client
 - Hotkeys use Windows' standard hotkey registration (`RegisterHotKey`), not keyboard hooks.
 - It doesn't change your crosshair, cursor or any game visuals.
 - The optional stream widget runs a read-only web server reachable only from this PC (see below).
+- To show itself when ROB RUN starts and hide when it closes, it checks the list of running program names every 10 seconds (Windows' `tasklist`, the same list Task Manager shows) for exactly `ROB RUN.exe`. It never opens, reads or touches the game process. You can turn this off in settings or the tray menu.
 - It only goes online for two things: Kefir's public patch notes from the Steam news feed (you can turn that off in settings), and checking this app's GitHub releases for updates. It never sends anything about you or your game.
 
 **One opt-in exception: the game log (beta).** In settings you can let the overlay read ROB RUN's own `Player.log` file on your PC (read-only), so the city timer starts and stops when you enter and leave Looty Bay, and a grow timer restarts when you use a grow table. It's **off by default** and should stay off until Kefir confirms it's allowed. The game may also not be writing that log at the moment.
@@ -131,6 +133,10 @@ Auto-update reads this repo's GitHub releases (`build.publish` in `package.json`
 1. Raise `version` in `package.json` and add its notes at the top of `src/whatsnew.js`. Commit and push.
 2. Run `npm run dist` from a short path.
 3. Run `npm run release` (needs the GitHub CLI, `gh`, signed in to the repo's account). It checks the build matches the version and the code is pushed, then publishes release `v<version>` with the Setup `.exe`, its `.blockmap`, `latest.yml` and the portable `.exe`, using the What's new lines as the release notes. `npm run release -- --dry-run` shows what it would do.
+
+`npm run stats` shows how many times each release was downloaded (Setup counts include installed copies updating themselves).
+
+The **Build** workflow (`.github/workflows/build.yml`) also builds the installer and portable `.exe` on GitHub's Windows machines, by hand from the Actions tab or for every `v*` tag, and keeps them as a downloadable artifact for 30 days. Free open-source code signing (SignPath Foundation) only signs files built there; the workflow file shows where the signing step goes once the project is approved.
 
 Installed copies check for updates at start, every 3 hours and when the PC wakes up. They download the new version in the background, show a banner and a Windows notice, and install it quietly the next time the overlay closes (or right away with **Restart**). They never restart by themselves. Portable copies show a download link instead.
 

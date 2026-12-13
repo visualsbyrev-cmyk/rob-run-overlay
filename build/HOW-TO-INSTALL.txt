@@ -36,6 +36,9 @@ Ctrl+Shift+T       start the 40-minute city timer
 Ctrl+Shift+C       compact mode (a thin strip)
 Ctrl+K             search (click the overlay first)
 
+- It shows itself when ROB RUN starts and hides when the game closes.
+  The yellow RR icon by the clock (tray) shows, hides or quits it, and
+  can make it start with Windows.
 - Drag the top bar to move it, drag the edges to resize it.
 - On the Wipe tab, set when your server opened (or press Now at minute 0).
 - The gear button has settings: opacity, text size, voice alerts,

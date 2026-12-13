@@ -2,12 +2,15 @@
 // Rob Run Overlay: a plain always-on-top window.
 // It never opens, reads, injects into or changes the game process, its files or its network traffic.
 // The only network calls: Kefir's public patch notes from Steam, and update checks against this app's GitHub releases.
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, Notification, net, powerMonitor } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, Notification, net, powerMonitor, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { execFile } = require('child_process');
 const pkg = require('./package.json');
 
 const SMOKE = process.argv.includes('--smoke');
+// --hidden: started with Windows; wait in the tray (and show when ROB RUN starts)
+const START_HIDDEN = process.argv.includes('--hidden');
 const argVal = name => { const a = process.argv.find(x => x.startsWith(name + '=')); return a ? a.slice(name.length + 1) : null; };
 // --smoke-dir=<folder> keeps parallel test runs from sharing one profile
 if (SMOKE) app.setPath('userData', argVal('--smoke-dir') || path.join(app.getPath('temp'), 'rob-run-overlay-smoke'));
@@ -217,7 +220,8 @@ function createWindow() {
   win.webContents.on('will-navigate', e => e.preventDefault());
 
   // showInactive: appear on top without pulling focus out of the game.
-  if (!SMOKE) win.once('ready-to-show', () => win.showInactive());
+  // Started with Windows: stay in the tray until ROB RUN starts (the game check shows it).
+  if (!SMOKE && !START_HIDDEN) win.once('ready-to-show', () => win.showInactive());
 }
 
 // ---- hotkeys ----
@@ -587,7 +591,7 @@ const cleanCard = c => {
     sections: secs
   };
 };
-function openPin(key, title, bounds) {
+function openPin(key, title, bounds, startHidden) {
   key = String(key); title = cleanStr(title, 60);
   if (!PIN_KEY.test(key) || !win) return false;
   const have = pins.get(key);
@@ -634,7 +638,7 @@ function openPin(key, title, bounds) {
   p.on('moved', savePinsSoon);
   p.on('resized', savePinsSoon);
   p.on('closed', () => { pins.delete(key); pinCards.delete(key); savePins(); sendPins(); });
-  if (!SMOKE) p.once('ready-to-show', () => { if (!p.isDestroyed()) p.showInactive(); }); // never steals focus
+  if (!SMOKE && !startHidden) p.once('ready-to-show', () => { if (!p.isDestroyed()) p.showInactive(); }); // never steals focus
   pins.set(key, p);
   savePins();
   sendPins();
@@ -659,6 +663,102 @@ ipcMain.on('overlay:pinData', (e, key, card) => {
 });
 // a pin's own ✕ button
 ipcMain.on('pin:close', e => { const p = BrowserWindow.fromWebContents(e.sender); if (p && [...pins.values()].includes(p)) p.close(); });
+
+// ---- start with Windows (installed or portable build only) ----
+// Starts with --hidden: the overlay waits in the tray, and the game check shows it when ROB RUN starts.
+const loginPath = () => (PORTABLE && process.env.PORTABLE_EXECUTABLE_FILE) || process.execPath;
+const startupAvailable = () => app.isPackaged && !SMOKE;
+function startupOn() {
+  if (!startupAvailable()) return false;
+  try { return !!app.getLoginItemSettings({ path: loginPath(), args: ['--hidden'] }).openAtLogin; } catch { return false; }
+}
+function setStartup(on) {
+  if (!startupAvailable()) return { startup: false, startupAvailable: false };
+  try { app.setLoginItemSettings({ openAtLogin: !!on, path: loginPath(), args: ['--hidden'] }); } catch { /* blocked by policy */ }
+  const st = { startup: startupOn(), startupAvailable: true };
+  send('overlay:state', st);
+  return st;
+}
+ipcMain.handle('overlay:setStartup', (_e, on) => setStartup(on));
+
+// ---- show when ROB RUN starts, hide when it closes ----
+// Only looks at the list of running program names (like Task Manager or Discord's game detection).
+// It never opens, reads or touches the game process. Exact name, so this app's own process never matches.
+const GAME_EXE = 'ROB RUN.exe';
+const GAME_EVERY = 10000; // each check takes Windows about half a second, so not too often
+let gameUp = null; // null until the first check
+let gameTimer = null;
+function gameRunning() {
+  return new Promise(resolve => {
+    execFile('tasklist', ['/FI', `IMAGENAME eq ${GAME_EXE}`, '/NH', '/FO', 'CSV'], { windowsHide: true, timeout: 8000 }, (err, out) => {
+      if (err) return resolve(null);
+      resolve(String(out).toLowerCase().includes(`"${GAME_EXE.toLowerCase()}"`));
+    });
+  });
+}
+const gameWatchOn = () => cfg.gameWatch !== false; // on unless turned off
+function showAll() { showOverlay(); eachPin(p => { if (!p.isVisible()) p.showInactive(); }); }
+function hideAll() { if (win && !cfg.dash) win.hide(); eachPin(p => p.hide()); }
+async function checkGame() {
+  const up = await gameRunning();
+  if (up === null || !win) return;
+  const was = gameUp;
+  gameUp = up;
+  if (was !== up) send('overlay:state', { game: up });
+  if (!gameWatchOn()) return;
+  if (was === null) { if (up && START_HIDDEN) showAll(); return; } // first check: started with Windows during a game
+  if (was !== up) { if (up) showAll(); else hideAll(); }
+}
+function setGameWatch(on) {
+  cfg.gameWatch = !!on;
+  writeCfg();
+  send('overlay:state', { gameWatch: !!on });
+  return { gameWatch: !!on, game: gameUp };
+}
+ipcMain.handle('overlay:setGameWatch', (_e, on) => setGameWatch(on));
+function startGameWatch() {
+  if (SMOKE || process.platform !== 'win32') return;
+  checkGame();
+  gameTimer = setInterval(checkGame, GAME_EVERY);
+}
+
+// ---- tray icon: left click shows or hides, right click for the menu ----
+let tray = null;
+function trayImage() {
+  const src = nativeImage.createFromPath(path.join(__dirname, 'src', 'img', 'icon.png'));
+  if (src.isEmpty()) return src;
+  const img = nativeImage.createEmpty();
+  for (const [px, scale] of [[16, 1], [20, 1.25], [24, 1.5], [32, 2]]) {
+    img.addRepresentation({ scaleFactor: scale, width: px, height: px, dataURL: src.resize({ width: px, height: px, quality: 'best' }).toDataURL() });
+  }
+  return img;
+}
+const prettyKey = k => String(k || '').replace('CommandOrControl', 'Ctrl');
+function trayMenu() {
+  const shown = !!win && win.isVisible();
+  const items = [
+    { label: shown ? 'Hide overlay' : 'Show overlay', sublabel: prettyKey(KEYS.toggle), click: () => { if (win && win.isVisible()) win.hide(); else showOverlay(); } },
+    { label: 'Compact mode', type: 'checkbox', checked: !!cfg.compact, click: () => { if (!shown) showOverlay(); setCompact(!cfg.compact); } },
+    { label: 'Dashboard on a second screen', type: 'checkbox', checked: !!cfg.dash, click: () => setDash(!cfg.dash) },
+    { label: 'Click-through', type: 'checkbox', checked: clickThrough, click: () => setClickThrough(!clickThrough) },
+    { type: 'separator' },
+    { label: 'Show when ROB RUN starts', type: 'checkbox', checked: gameWatchOn(), click: () => setGameWatch(!gameWatchOn()) },
+    { label: 'Start with Windows', type: 'checkbox', checked: startupOn(), enabled: startupAvailable(), click: () => setStartup(!startupOn()) },
+    { type: 'separator' },
+    { label: 'Check for updates', click: () => { showOverlay(); checkUpdate(); } },
+    { label: 'Quit Rob Run Overlay', click: () => app.quit() }
+  ];
+  return Menu.buildFromTemplate(items);
+}
+function createTray() {
+  if (SMOKE || tray) return;
+  try {
+    tray = new Tray(trayImage());
+    tray.setToolTip('Rob Run Overlay');
+    tray.on('click', () => { if (!win) return; if (win.isVisible()) win.hide(); else showOverlay(); });
+    tray.on('right-click', () => tray.popUpContextMenu(trayMenu())); // built fresh, so ticks are current
+  } catch { tray = null; /* no tray area */ }
+}
 
 // ---- window controls ----
 ipcMain.on('overlay:blur', () => { if (win && win.isFocused()) win.blur(); });
@@ -685,6 +785,10 @@ ipcMain.handle('overlay:info', () => ({
   compact: !!cfg.compact,
   dash: !!cfg.dash,
   displays: screen.getAllDisplays().length,
+  startup: startupOn(),
+  startupAvailable: startupAvailable(),
+  gameWatch: gameWatchOn(),
+  game: gameUp,
   zoom: clampZoom(cfg.zoom),
   version: app.getVersion(),
   welcome: !SMOKE || process.argv.includes('--shot-welcome'), // self-tests skip the first-run welcome
@@ -774,6 +878,7 @@ function smoke() {
       }
       // --smoke-update: ask GitHub for the latest release (never downloads during a self-test)
       if (page && process.argv.includes('--smoke-update')) page.update = await checkUpdate();
+      if (page) { const ti = trayImage(); page.trayIcon = { empty: ti.isEmpty(), scales: ti.getScaleFactors(), size: ti.getSize() }; }
       errors.push(...pinErrors);
       const out = { ok: !!page && errors.length === 0, page, errors, hotkeys: registered };
       process.stdout.write('SMOKE ' + JSON.stringify(out) + '\n');
@@ -785,7 +890,7 @@ function smoke() {
 }
 
 app.on('before-quit', () => { quitting = true; });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); widgetStop(); });
+app.on('will-quit', () => { globalShortcut.unregisterAll(); widgetStop(); clearInterval(gameTimer); if (tray) { tray.destroy(); tray = null; } });
 app.on('window-all-closed', () => app.quit());
 
 if (!SMOKE && !app.requestSingleInstanceLock()) {
@@ -806,13 +911,15 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
     createWindow();
     registerKeys();
     if (dashWasOn && !SMOKE) setDash(true);
+    createTray();
+    startGameWatch();
     // a screen unplugged under the dashboard: move it to one that's still there
     screen.on('display-removed', () => { if (cfg.dash) setDash(true, dashDisplay(false)); });
     screen.on('display-added', () => send('overlay:state', { displays: screen.getAllDisplays().length }));
     if (!SMOKE && cfg.widget && cfg.widget.on) widgetStart(cfg.widget.port);
     if (!SMOKE && cfg.pins && typeof cfg.pins === 'object') { // reopen last session's pins where they were
       const saved = { ...cfg.pins };
-      for (const k of Object.keys(saved)) openPin(k, saved[k] && saved[k].title, saved[k] && saved[k].bounds);
+      for (const k of Object.keys(saved)) openPin(k, saved[k] && saved[k].title, saved[k] && saved[k].bounds, START_HIDDEN);
     }
     if (SMOKE) smoke();
     else scheduleUpdates();

@@ -5,7 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const pickState = s => {
   const out = {};
-  for (const k of ['clickThrough', 'locked', 'compact', 'dash']) if (s && k in s) out[k] = !!s[k];
+  for (const k of ['clickThrough', 'locked', 'compact', 'dash', 'startup', 'startupAvailable', 'gameWatch']) if (s && k in s) out[k] = !!s[k];
+  if (s && 'game' in s) out.game = s.game == null ? null : !!s.game;
   if (s && 'displays' in s) out.displays = Number(s.displays) || 1;
   return out;
 };
@@ -37,6 +38,8 @@ contextBridge.exposeInMainWorld('overlay', {
   pinList: () => ipcRenderer.invoke('overlay:pinList'),
   onPins: fn => { ipcRenderer.on('overlay:pins', (_e, keys) => fn(Array.isArray(keys) ? keys.map(String) : [])); },
   setDash: on => ipcRenderer.send('overlay:dash', !!on),
+  setStartup: on => ipcRenderer.invoke('overlay:setStartup', !!on),
+  setGameWatch: on => ipcRenderer.invoke('overlay:setGameWatch', !!on),
   dashNext: () => ipcRenderer.send('overlay:dashNext'),
   logWatch: on => ipcRenderer.invoke('overlay:logWatch', !!on),
   logStatus: () => ipcRenderer.invoke('overlay:logStatus'),

@@ -6,7 +6,9 @@ It is not made by, endorsed by or linked to Kefir.
 WHAT IT DOES
 It is a separate window that sits on top of the game: a wipe checklist,
 timers, calculators, prices and guides. Everything in it is typed or
-clicked by you.
+clicked by you. To show itself when ROB RUN starts and hide when it
+closes, it checks the list of running program names (the list Task
+Manager shows). You can turn that off in its settings.
 
 WHAT IT NEVER DOES
 - It never opens, reads, injects into or changes the game, its files,
