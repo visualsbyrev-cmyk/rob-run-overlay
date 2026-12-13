@@ -893,10 +893,13 @@ app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => { globalShortcut.unregisterAll(); widgetStop(); clearInterval(gameTimer); if (tray) { tray.destroy(); tray = null; } });
 app.on('window-all-closed', () => app.quit());
 
-if (!SMOKE && !app.requestSingleInstanceLock()) {
+// "Rob Run Overlay.exe --quit" closes a running copy cleanly (pins and settings are kept), e.g. before swapping builds
+const QUIT_REQUEST = process.argv.includes('--quit');
+if (!SMOKE && (!app.requestSingleInstanceLock() || QUIT_REQUEST)) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
+    if (Array.isArray(argv) && argv.includes('--quit')) { app.quit(); return; }
     if (!win) return;
     if (clickThrough) setClickThrough(false);
     showOverlay();

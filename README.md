@@ -134,6 +134,8 @@ Auto-update reads this repo's GitHub releases (`build.publish` in `package.json`
 2. Run `npm run dist` from a short path.
 3. Run `npm run release` (needs the GitHub CLI, `gh`, signed in to the repo's account). It checks the build matches the version and the code is pushed, then publishes release `v<version>` with the Setup `.exe`, its `.blockmap`, `latest.yml` and the portable `.exe`, using the What's new lines as the release notes. `npm run release -- --dry-run` shows what it would do.
 
+To close a running copy cleanly from a script (it keeps its pins and settings), run the app again with `--quit`, e.g. `"Rob Run Overlay.exe" --quit`.
+
 `npm run stats` shows how many times each release was downloaded (Setup counts include installed copies updating themselves).
 
 The **Build** workflow (`.github/workflows/build.yml`) also builds the installer and portable `.exe` on GitHub's Windows machines, by hand from the Actions tab or for every `v*` tag, and keeps them as a downloadable artifact for 30 days. Free open-source code signing (SignPath Foundation) only signs files built there; the workflow file shows where the signing step goes once the project is approved.
