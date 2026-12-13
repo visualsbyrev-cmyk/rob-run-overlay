@@ -549,7 +549,7 @@ ipcMain.on('overlay:widgetState', (_e, s) => {
 const pins = new Map(); // key -> BrowserWindow
 const pinCards = new Map(); // key -> last card, for a pin that (re)loads
 const PIN_KEY = /^[a-z]{2,12}(:[a-z0-9-]{1,40})?$/;
-const PIN_SIZE = { timer: [250, 112], heist: [330, 400], advisor: [300, 124], 'advisor:plan': [330, 300], next: [300, 104] };
+const PIN_SIZE = { timer: [270, 116], heist: [330, 400], advisor: [300, 140], 'advisor:plan': [330, 300], next: [300, 116] };
 let quitting = false;
 let pinSaveTimer = null;
 const pinErrors = []; // self-test only
@@ -606,7 +606,7 @@ function openPin(key, title, bounds, startHidden) {
     alwaysOnTop: true,
     skipTaskbar: true,
     show: false,
-    backgroundColor: '#161618',
+    backgroundColor: '#141416',
     title: 'Rob Run pin',
     webPreferences: {
       preload: path.join(__dirname, 'pin-preload.js'),
@@ -621,7 +621,7 @@ function openPin(key, title, bounds, startHidden) {
   p.setAlwaysOnTop(true, 'screen-saver');
   p.setOpacity(clampOpacity(cfg.opacity));
   if (clickThrough) p.setIgnoreMouseEvents(true, { forward: true });
-  p.loadFile(path.join(__dirname, 'src', 'pin', 'pin.html'), { query: { title } });
+  p.loadFile(path.join(__dirname, 'src', 'pin', 'pin.html'), { query: { title, key } });
   p.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   p.webContents.on('will-navigate', e => e.preventDefault());
   p.webContents.on('did-finish-load', () => {
