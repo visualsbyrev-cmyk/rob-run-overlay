@@ -896,7 +896,9 @@ app.on('window-all-closed', () => app.quit());
 // "Rob Run Overlay.exe --quit" closes a running copy cleanly (pins and settings are kept), e.g. before swapping builds
 const QUIT_REQUEST = process.argv.includes('--quit');
 if (!SMOKE && (!app.requestSingleInstanceLock() || QUIT_REQUEST)) {
-  app.quit();
+  // the running copy has been told (second-instance); this one has nothing to close, so leave at once.
+  // app.quit() here, before the app is ready, can be ignored and leave a stuck process holding the lock.
+  app.exit(0);
 } else {
   app.on('second-instance', (_e, argv) => {
     if (Array.isArray(argv) && argv.includes('--quit')) { app.quit(); return; }
