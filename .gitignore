@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.log
+# private draft (has spots for your name and UID)
+MESSAGE-TO-KEFIR.md

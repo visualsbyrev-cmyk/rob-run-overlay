@@ -1,0 +1,403 @@
+'use strict';
+// Rob Run Overlay: a plain always-on-top window.
+// It never opens, reads, injects into or changes the game process, its files or its network traffic.
+// The only network calls: Kefir's public patch notes from Steam, and update checks against this app's GitHub releases.
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, Notification, net } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const pkg = require('./package.json');
+
+const SMOKE = process.argv.includes('--smoke');
+const argVal = name => { const a = process.argv.find(x => x.startsWith(name + '=')); return a ? a.slice(name.length + 1) : null; };
+// --smoke-dir=<folder> keeps parallel test runs from sharing one profile
+if (SMOKE) app.setPath('userData', argVal('--smoke-dir') || path.join(app.getPath('temp'), 'rob-run-overlay-smoke'));
+
+const APP_ID = (pkg.build && pkg.build.appId) || 'io.github.robrunoverlay';
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID); // needed for Windows notifications
+
+// Hotkeys go through Windows' RegisterHotKey (Electron globalShortcut): no keyboard hooks.
+const DEFAULT_KEYS = {
+  toggle: 'CommandOrControl+Shift+Space',
+  timer: 'CommandOrControl+Shift+T',
+  click: 'CommandOrControl+Shift+X',
+  compact: 'CommandOrControl+Shift+C'
+};
+let KEYS = { ...DEFAULT_KEYS };
+const registered = {};
+
+const FULL_MIN = { w: 300, h: 200 };
+const COMPACT_MIN = { w: 240, h: 100 };
+const COMPACT_SIZE = { w: 340, h: 124 };
+
+let win = null;
+let clickThrough = false;
+let cfg = {};
+let saveTimer = null;
+
+const cfgFile = () => path.join(app.getPath('userData'), 'overlay.json');
+function readCfg() {
+  try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) || {}; } catch { return {}; }
+}
+function writeCfg() {
+  try { fs.writeFileSync(cfgFile(), JSON.stringify(cfg)); } catch { /* not fatal */ }
+}
+const clampOpacity = v => (Number.isFinite(v) ? Math.min(1, Math.max(0.35, v)) : 0.94);
+
+function saveBoundsSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (!win || win.isDestroyed()) return;
+    if (cfg.compact) cfg.cbounds = win.getBounds(); else cfg.bounds = win.getBounds();
+    writeCfg();
+  }, 400);
+}
+
+function onScreen(b) {
+  if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) return false;
+  const d = screen.getDisplayMatching(b).workArea;
+  return b.x < d.x + d.width - 60 && b.x + b.width > d.x + 60 && b.y >= d.y - 10 && b.y < d.y + d.height - 40;
+}
+function fullDefault() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const width = 380, height = Math.min(680, wa.height - 48);
+  return { x: wa.x + wa.width - width - 24, y: wa.y + 24, width, height };
+}
+function compactDefault() {
+  const f = onScreen(cfg.bounds) ? cfg.bounds : fullDefault();
+  return { x: f.x + f.width - COMPACT_SIZE.w, y: f.y, width: COMPACT_SIZE.w, height: COMPACT_SIZE.h };
+}
+const startBounds = () => cfg.compact
+  ? (onScreen(cfg.cbounds) ? cfg.cbounds : compactDefault())
+  : (onScreen(cfg.bounds) ? cfg.bounds : fullDefault());
+
+const send = (ch, v) => { if (win && !win.isDestroyed()) win.webContents.send(ch, v); };
+
+function setClickThrough(on) {
+  if (!win) return;
+  clickThrough = !!on;
+  win.setIgnoreMouseEvents(clickThrough, { forward: true });
+  send('overlay:state', { clickThrough });
+}
+
+function setLocked(on) {
+  cfg.locked = !!on;
+  writeCfg();
+  if (win) { win.setMovable(!cfg.locked); win.setResizable(!cfg.locked); }
+  send('overlay:state', { locked: cfg.locked });
+}
+
+function setCompact(on) {
+  on = !!on;
+  if (!win || on === !!cfg.compact) { send('overlay:state', { compact: !!cfg.compact }); return; }
+  if (on) {
+    cfg.bounds = win.getBounds();
+    cfg.compact = true;
+    win.setMinimumSize(COMPACT_MIN.w, COMPACT_MIN.h);
+    win.setBounds(onScreen(cfg.cbounds) ? cfg.cbounds : compactDefault());
+  } else {
+    cfg.cbounds = win.getBounds();
+    cfg.compact = false;
+    win.setMinimumSize(FULL_MIN.w, FULL_MIN.h);
+    win.setBounds(onScreen(cfg.bounds) ? cfg.bounds : fullDefault());
+  }
+  writeCfg();
+  send('overlay:state', { compact: cfg.compact });
+}
+
+function snap(corner) {
+  if (!win || !/^(tl|tr|bl|br)$/.test(corner)) return;
+  const b = win.getBounds();
+  const wa = screen.getDisplayMatching(b).workArea;
+  const m = 16;
+  const x = corner[1] === 'l' ? wa.x + m : wa.x + wa.width - b.width - m;
+  const y = corner[0] === 't' ? wa.y + m : wa.y + wa.height - b.height - m;
+  win.setPosition(Math.round(x), Math.round(y));
+  saveBoundsSoon();
+}
+
+function showOverlay() {
+  if (!win) return;
+  if (!win.isVisible()) win.showInactive(); // never steals focus from the game
+  win.setAlwaysOnTop(true, 'screen-saver');
+}
+
+function toggleVisible() {
+  if (!win) return;
+  if (win.isVisible()) win.hide(); else showOverlay();
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    ...startBounds(),
+    minWidth: cfg.compact ? COMPACT_MIN.w : FULL_MIN.w,
+    minHeight: cfg.compact ? COMPACT_MIN.h : FULL_MIN.h,
+    frame: false,
+    resizable: !cfg.locked,
+    movable: !cfg.locked,
+    alwaysOnTop: true,
+    show: false,
+    backgroundColor: '#3c3b39',
+    title: 'Rob Run Overlay',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      autoplayPolicy: 'no-user-gesture-required',
+      devTools: !app.isPackaged
+    }
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setOpacity(clampOpacity(cfg.opacity));
+  win.loadFile(path.join(__dirname, 'src', 'index.html'));
+
+  win.on('moved', saveBoundsSoon);
+  win.on('resized', saveBoundsSoon);
+  win.on('closed', () => { win = null; });
+
+  // The overlay never navigates or opens other windows; https links open in the browser.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', e => e.preventDefault());
+
+  // showInactive: appear on top without pulling focus out of the game.
+  if (!SMOKE) win.once('ready-to-show', () => win.showInactive());
+}
+
+// ---- hotkeys ----
+const ACTIONS = {
+  toggle: toggleVisible,
+  timer: () => send('overlay:hotkey', 'timer'),
+  click: () => setClickThrough(!clickThrough),
+  compact: () => send('overlay:hotkey', 'compact')
+};
+function registerKeys() {
+  globalShortcut.unregisterAll();
+  for (const name of Object.keys(ACTIONS)) {
+    try { registered[name] = globalShortcut.register(KEYS[name], ACTIONS[name]); } catch { registered[name] = false; }
+  }
+}
+const keyState = ok => ({ ok, keys: { ...KEYS }, registered: { ...registered } });
+ipcMain.handle('overlay:setHotkey', (_e, name, accel) => {
+  if (!ACTIONS[name] || typeof accel !== 'string' || !accel || accel.length > 60) return { ...keyState(false), error: 'That combo is not valid.' };
+  if (Object.keys(KEYS).some(n => n !== name && KEYS[n] === accel)) return { ...keyState(false), error: 'Another overlay hotkey already uses that combo.' };
+  const old = KEYS[name];
+  try { if (globalShortcut.isRegistered(old)) globalShortcut.unregister(old); } catch { /* ignore */ }
+  let ok = false;
+  try { ok = globalShortcut.register(accel, ACTIONS[name]); } catch { ok = false; }
+  if (ok) {
+    KEYS[name] = accel;
+    registered[name] = true;
+    cfg.keys = { ...KEYS };
+    writeCfg();
+    return keyState(true);
+  }
+  try { registered[name] = globalShortcut.register(old, ACTIONS[name]); } catch { registered[name] = false; }
+  return { ...keyState(false), error: 'Windows or another app already uses that combo. Try another.' };
+});
+ipcMain.handle('overlay:resetHotkeys', () => {
+  KEYS = { ...DEFAULT_KEYS };
+  delete cfg.keys;
+  writeCfg();
+  registerKeys();
+  return keyState(true);
+});
+
+// ---- notifications ----
+ipcMain.on('overlay:notify', (_e, title, body) => {
+  try {
+    if (!Notification.isSupported()) return;
+    new Notification({ title: String(title).slice(0, 80), body: String(body || '').slice(0, 200), silent: true }).show();
+  } catch { /* notifications unavailable */ }
+});
+
+// ---- Kefir's patch notes (public Steam news feed for ROB RUN, app 4262460) ----
+const STEAM_NEWS = 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=4262460&count=12&maxlength=900&format=json';
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
+const cleanText = s => String(s || '')
+  .replace(/\{STEAM_CLAN_IMAGE\}\S*/g, ' ')
+  .replace(/<[^>]*>/g, ' ')
+  .replace(/\[\/?[a-z0-9*]+(=[^\]]*)?\]/gi, ' ')
+  .replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_m, k) => ENT[k])
+  .replace(/\s+/g, ' ')
+  .trim();
+async function patchNotes(force) {
+  const cached = cfg.notes;
+  if (!force && cached && Date.now() - cached.fetchedAt < 30 * 60 * 1000) return cached;
+  try {
+    const res = await net.fetch(STEAM_NEWS);
+    if (!res.ok) throw new Error('Steam answered ' + res.status);
+    const j = await res.json();
+    const items = ((j.appnews && j.appnews.newsitems) || [])
+      .filter(n => n.feedname === 'steam_community_announcements' || n.feed_type === 1)
+      .slice(0, 8)
+      .map(n => ({
+        title: cleanText(n.title).slice(0, 140),
+        date: Number(n.date) * 1000,
+        url: /^https:\/\//.test(n.url || '') ? n.url : '',
+        text: cleanText(n.contents).slice(0, 900)
+      }));
+    cfg.notes = { items, fetchedAt: Date.now() };
+    writeCfg();
+    return cfg.notes;
+  } catch (err) {
+    return { items: cached ? cached.items : [], fetchedAt: cached ? cached.fetchedAt : 0, error: 'Could not reach Steam: ' + err.message };
+  }
+}
+ipcMain.handle('overlay:patchNotes', (_e, force) => patchNotes(!!force));
+
+// ---- updates from this app's GitHub releases ----
+const pub = pkg.build && pkg.build.publish;
+const UPD = pub && pub.provider === 'github' ? { owner: pub.owner, repo: pub.repo } : null;
+const UPD_ON = !!(UPD && UPD.owner && UPD.repo && !/^YOUR_/i.test(UPD.owner));
+const PORTABLE = !!process.env.PORTABLE_EXECUTABLE_DIR;
+let upd = { status: UPD_ON ? 'idle' : 'not-configured', current: app.getVersion() };
+let updater = null;
+const setUpd = patch => { upd = { ...upd, ...patch }; send('overlay:update', upd); return upd; };
+const newer = (a, b) => {
+  const pa = String(a).split(/[.-]/).map(n => parseInt(n, 10) || 0), pb = String(b).split(/[.-]/).map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
+  return false;
+};
+async function checkUpdate() {
+  if (!UPD_ON) return setUpd({ status: 'not-configured' });
+  if (upd.status === 'ready') return upd;
+  try {
+    const res = await net.fetch(`https://api.github.com/repos/${UPD.owner}/${UPD.repo}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'rob-run-overlay-updater' }
+    });
+    if (res.status === 404) return setUpd({ status: 'none' });
+    if (!res.ok) throw new Error('GitHub answered ' + res.status);
+    const j = await res.json();
+    const latest = String(j.tag_name || '').replace(/^v/i, '');
+    if (!latest || !newer(latest, app.getVersion())) return setUpd({ status: 'none', latest });
+    const url = /^https:\/\//.test(j.html_url || '') ? j.html_url : '';
+    const auto = app.isPackaged && !PORTABLE; // the installer can update itself; the portable .exe gets a link
+    setUpd({ status: 'available', latest, url, auto });
+    if (auto) {
+      if (!updater) {
+        updater = require('electron-updater').autoUpdater;
+        updater.autoDownload = true;
+        updater.autoInstallOnAppQuit = true;
+        updater.on('update-downloaded', () => setUpd({ status: 'ready' }));
+        updater.on('error', err => setUpd({ status: 'error', error: String(err && err.message || err) }));
+      }
+      updater.checkForUpdates().catch(err => setUpd({ status: 'error', error: String(err && err.message || err) }));
+    }
+    return upd;
+  } catch (err) {
+    return setUpd({ status: 'error', error: String(err.message || err) });
+  }
+}
+ipcMain.handle('overlay:checkUpdate', () => checkUpdate());
+ipcMain.on('overlay:installUpdate', () => { if (updater && upd.status === 'ready') updater.quitAndInstall(); });
+
+// ---- window controls ----
+ipcMain.on('overlay:hide', () => { if (win) win.hide(); });
+ipcMain.on('overlay:show', showOverlay);
+ipcMain.on('overlay:quit', () => app.quit());
+ipcMain.on('overlay:opacity', (_e, v) => {
+  const o = clampOpacity(Number(v));
+  cfg.opacity = o;
+  if (win) win.setOpacity(o);
+  writeCfg();
+});
+ipcMain.on('overlay:clickthrough', (_e, on) => setClickThrough(on));
+ipcMain.on('overlay:locked', (_e, on) => setLocked(on));
+ipcMain.on('overlay:compact', (_e, on) => setCompact(on));
+ipcMain.on('overlay:snap', (_e, corner) => snap(String(corner)));
+ipcMain.handle('overlay:info', () => ({
+  keys: { ...KEYS },
+  registered: { ...registered },
+  opacity: clampOpacity(cfg.opacity),
+  clickThrough,
+  locked: !!cfg.locked,
+  compact: !!cfg.compact,
+  version: app.getVersion(),
+  portable: PORTABLE,
+  updates: UPD_ON
+}));
+
+// --smoke: load the overlay hidden, check it rendered with no errors, print a report and exit.
+function smoke() {
+  const errors = [];
+  const wc = win.webContents;
+  wc.setBackgroundThrottling(false);
+  wc.on('console-message', e => {
+    if (e.level === 'error') errors.push(String(e.message));
+  });
+  wc.on('preload-error', (_e, _p, err) => errors.push('preload: ' + (err && err.message)));
+  wc.once('did-finish-load', () => {
+    setTimeout(async () => {
+      let page = null;
+      try {
+        page = await wc.executeJavaScript('window.__rr && window.__rr.report ? window.__rr.report() : null');
+      } catch (err) { errors.push('exec: ' + err.message); }
+      // --shot=<file.png>: also save a picture of the hidden window, in a sample state.
+      const shot = argVal('--shot');
+      if (shot && page) {
+        try {
+          // A hidden window doesn't repaint, so captures go stale. Show it far off-screen,
+          // without focus or a taskbar button, so it paints but nobody sees it.
+          win.setSkipTaskbar(true);
+          win.setPosition(-32000, -32000);
+          win.showInactive();
+          await wc.executeJavaScript(`(() => {
+            const d = new Date(Date.now() - 26 * 36e5), p = n => String(n).padStart(2, '0');
+            const el = document.querySelector('#opened');
+            el.value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            ['a1','a2','a3','b1','b2','b3','b4','b5','b6','b7','c1','c2','c3','c4','c5','c8','d1','d2'].forEach(id => {
+              const c = document.querySelector('input[data-id="' + id + '"]');
+              if (c && !c.checked) c.click();
+            });
+            const ts = document.querySelector('#tstart'); if (ts) ts.click();
+          })()`);
+          const tab = argVal('--shot-tab');
+          if (tab) await wc.executeJavaScript(`window.RR && RR.tabs.show(${JSON.stringify(tab)})`);
+          const js = argVal('--shot-js'); // optional extra setup script for a screenshot
+          if (js) { try { await wc.executeJavaScript(js); } catch (err) { errors.push('shot-js: ' + err.message); } }
+          await new Promise(r => setTimeout(r, 1200));
+          const at = argVal('--shot-at');
+          if (at) await wc.executeJavaScript(`(() => { const el = document.getElementById(${JSON.stringify(at)}); if (el) document.getElementById('main').scrollTop = el.offsetTop - 8; })()`);
+          await new Promise(r => setTimeout(r, 300));
+          wc.invalidate();
+          await new Promise(r => setTimeout(r, 300));
+          const img = await wc.capturePage();
+          fs.writeFileSync(shot, img.toPNG());
+          page.after = await wc.executeJavaScript('window.__rr.report()');
+        } catch (err) { errors.push('shot: ' + err.message); }
+      }
+      const out = { ok: !!page && errors.length === 0, page, errors, hotkeys: registered };
+      process.stdout.write('SMOKE ' + JSON.stringify(out) + '\n');
+      app.exit(out.ok ? 0 : 1);
+    }, 1500);
+  });
+}
+
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('window-all-closed', () => app.quit());
+
+if (!SMOKE && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!win) return;
+    if (clickThrough) setClickThrough(false);
+    showOverlay();
+  });
+  app.whenReady().then(() => {
+    cfg = readCfg();
+    if (cfg.keys && typeof cfg.keys === 'object') {
+      for (const n of Object.keys(DEFAULT_KEYS)) if (typeof cfg.keys[n] === 'string' && cfg.keys[n]) KEYS[n] = cfg.keys[n];
+    }
+    createWindow();
+    registerKeys();
+    if (SMOKE) smoke();
+    else if (UPD_ON && app.isPackaged) setTimeout(() => { checkUpdate(); }, 8000);
+  });
+}

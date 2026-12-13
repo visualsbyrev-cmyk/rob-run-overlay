@@ -1,0 +1,346 @@
+'use strict';
+// Wipe tab, header, compact strip, settings and window controls. Loads last and boots every module.
+(() => {
+  const { $, $$ } = RR;
+  const api = RR.api;
+  const P = window.RR_PHASES || [];
+  const ALL = P.flatMap(p => p.items.map(i => i.id));
+  const pad = RR.pad;
+
+  // ---- wipe state (keys kept from 0.1/0.2 so saved ticks carry over) ----
+  const S = Object.assign({ done: {}, opened: '', hide: false }, RR.store.get('wipe-v1', {}));
+  if (!S.done || typeof S.done !== 'object') S.done = {};
+  const U = Object.assign({ all: false }, RR.store.get('overlay-v1', {}));
+  const save = () => RR.store.set('wipe-v1', S);
+  const saveU = () => RR.store.set('overlay-v1', U);
+
+  $('#list').innerHTML = P.map(p => `<details class="ph" id="p-${p.id}" data-p="${p.id}"><summary><span class="lab"><span class="pn">${p.name}</span></span><span class="nw" hidden>Now</span><span class="pw">${p.w}</span><span class="pc" id="pc-${p.id}"></span></summary>${p.keep ? `<p class="keep"><span class="mk">Don't sell</span>${p.keep}</p>` : ''}<ul>${p.items.map(i => `<li id="i-${i.id}"><label><input type="checkbox" data-id="${i.id}"><span class="tx"><b>${i.t}</b>${i.g ? `<em>${i.g}</em>` : ''}${i.d ? `<span class="d">${i.d}</span>` : ''}</span>${i.c ? `<span class="c">${i.c}</span>` : ''}</label></li>`).join('')}</ul></details>`).join('');
+
+  const hrs = () => {
+    if (!S.opened) return null;
+    const t = new Date(S.opened).getTime(); // "YYYY-MM-DDTHH:mm" is local time
+    return Number.isNaN(t) ? null : (Date.now() - t) / 36e5;
+  };
+  const phaseNow = h => h === null ? null : h < 0 ? 'pre' : h < 1 ? 'hotel' : h < 6 ? 't1' : h < 36 ? 'eng' : h < 84 ? 't2' : h < 144 ? 't3' : 'end';
+  let shownPhase;
+
+  function openPhases() {
+    let target = phaseNow(hrs());
+    if (!target) target = (P.find(p => p.items.some(i => !S.done[i.id])) || P[0] || {}).id;
+    $$('.ph').forEach(d => { d.open = U.all || d.dataset.p === target; });
+  }
+  function nextStep() {
+    const now = phaseNow(hrs());
+    const order = now ? [P.find(p => p.id === now), ...P] : P;
+    for (const p of order) { if (!p) continue; const i = p.items.find(x => !S.done[x.id]); if (i) return i.t; }
+    return 'Every step done';
+  }
+
+  const W = { w: 'Set the server time', r: '', mw: 'Set server time', mr: '', sub: '', short: '–' };
+  function clock() {
+    const h = hrs();
+    let w = 'Set the server time', r = '', mw = 'Set server time', mr = '', sub = 'The wipe hits 7 days after the server opens.', short = 'No time set';
+    if (h !== null) {
+      const end = new Date(new Date(S.opened).getTime() + 7 * 864e5);
+      const fmt = end.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      if (h < 0) {
+        const m = Math.ceil(-h * 60);
+        w = mw = 'Opens in'; r = mr = `${Math.floor(m / 60)}h ${m % 60}m`; short = 'Opens ' + r;
+      } else if (h >= 168) {
+        w = 'Server'; r = 'wiped'; mw = ''; mr = 'Wiped'; sub = 'Hit New wipe to start fresh.'; short = 'Wiped';
+      } else {
+        const left = 168 - h, d = Math.floor(left / 24), hh = Math.floor(left % 24), day = Math.floor(h / 24) + 1;
+        w = `Day ${day} of 7`; mw = `Day ${day}`; r = mr = `${d}d ${hh}h left`; short = `D${day} · ${d}d ${hh}h`;
+      }
+      if (h < 168) sub = `Wipe: ${fmt}`;
+    }
+    Object.assign(W, { w, r, mw, mr, sub, short });
+    $('#wday').textContent = w; $('#wleft').textContent = r;
+    $('#mday').textContent = mw; $('#mleft').textContent = mr;
+    $('#when').textContent = sub;
+    const now = phaseNow(h);
+    $$('.ph').forEach(d => { d.querySelector('.nw').hidden = d.dataset.p !== now; });
+    if (shownPhase !== undefined && now !== shownPhase) openPhases();
+    shownPhase = now;
+  }
+
+  function sync() {
+    let total = 0;
+    for (const p of P) {
+      let k = 0;
+      for (const i of p.items) {
+        const on = !!S.done[i.id];
+        if (on) k++;
+        const li = $('#i-' + i.id);
+        li.classList.toggle('done', on);
+        li.querySelector('input').checked = on;
+      }
+      total += k;
+      $('#pc-' + p.id).textContent = `${k}/${p.items.length}`;
+    }
+    $('#tot').textContent = `${total} / ${ALL.length}`;
+    $('#totbar').style.width = (ALL.length ? 100 * total / ALL.length : 0) + '%';
+    document.body.classList.toggle('hide', !!S.hide);
+    $('#hide').setAttribute('aria-pressed', String(!!S.hide));
+    $('#all').setAttribute('aria-pressed', String(!!U.all));
+    if (document.activeElement !== $('#opened')) $('#opened').value = S.opened || '';
+    clock();
+  }
+
+  $('#list').addEventListener('change', e => {
+    const t = e.target;
+    if (!t.matches('input[type=checkbox]')) return;
+    if (t.checked) S.done[t.dataset.id] = 1; else delete S.done[t.dataset.id];
+    save(); sync();
+  });
+  $('#opened').addEventListener('change', e => { S.opened = e.target.value; save(); sync(); openPhases(); });
+  $('#now').addEventListener('click', () => {
+    const d = new Date();
+    S.opened = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('#opened').value = S.opened;
+    save(); sync(); openPhases();
+  });
+  $('#hide').addEventListener('click', () => { S.hide = !S.hide; save(); sync(); });
+  $('#all').addEventListener('click', () => { U.all = !U.all; saveU(); sync(); openPhases(); });
+
+  // new wipe, with undo; the More tab's wipe history listens for 'wipe:new' / 'wipe:undo'
+  let mode = 'ask', prev = null, undoTimer = 0;
+  const cf = $('#confirm');
+  $('#reset').addEventListener('click', () => {
+    mode = 'ask';
+    $('#cfmsg').textContent = 'Clear every tick and the server time for a new wipe?';
+    $('#cfyes').textContent = 'Clear';
+    $('#cfno').hidden = false;
+    cf.hidden = false;
+    $('#cfyes').focus();
+  });
+  $('#cfno').addEventListener('click', () => { cf.hidden = true; });
+  $('#cfyes').addEventListener('click', () => {
+    if (mode === 'ask') {
+      const at = Date.now();
+      prev = { done: { ...S.done }, opened: S.opened, at };
+      RR.emit('wipe:new', { at, opened: S.opened, done: Object.keys(S.done).filter(id => ALL.includes(id)).length, total: ALL.length });
+      S.done = {}; S.opened = '';
+      save(); sync(); openPhases();
+      mode = 'undo';
+      $('#cfmsg').textContent = 'Cleared for a new wipe.';
+      $('#cfyes').textContent = 'Undo';
+      $('#cfno').hidden = true;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => { cf.hidden = true; }, 15000);
+    } else if (prev) {
+      S.done = prev.done; S.opened = prev.opened;
+      RR.emit('wipe:undo', { at: prev.at });
+      prev = null;
+      save(); sync(); openPhases();
+      cf.hidden = true;
+      clearTimeout(undoTimer);
+    }
+  });
+
+  // ---- header city readout + compact strip ----
+  function cityState() {
+    const left = RR.timers.left('city');
+    if (left === null) return { text: '', cls: '' };
+    const s = Math.ceil(left / 1000);
+    return { text: RR.dur(left), cls: s <= 60 ? 'danger' : s <= 300 ? 'warn' : '' };
+  }
+  function header() {
+    const c = cityState();
+    const m = $('#mcity');
+    m.textContent = c.text ? `City ${c.text}` : '';
+    m.className = c.cls;
+    // the header is narrow: while the city timer runs it shows only that
+    $('#mday').hidden = !!c.text;
+    $('#mleft').hidden = !!c.text;
+    if (!document.body.classList.contains('compact')) return;
+    $('#cwipe').textContent = W.short;
+    const cc = $('#ccity');
+    cc.textContent = c.text || '40:00';
+    cc.className = c.cls;
+    const next = RR.timers.all().filter(t => t.id !== 'city' && t.left > 0).sort((a, b) => a.left - b.left)[0];
+    $('#cnextlbl').textContent = next ? next.label : 'Next timer';
+    $('#cnext').textContent = next ? RR.dur(next.left) : '–';
+    $('#cstep').textContent = 'Next: ' + nextStep();
+  }
+
+  let compact = false;
+  function setCompact(on, fromMain) {
+    compact = !!on;
+    document.body.classList.toggle('compact', compact);
+    $('#compact').hidden = !compact;
+    $('#compbtn').setAttribute('aria-pressed', String(compact));
+    if (compact) { $('#settings').hidden = true; $('#setbtn').setAttribute('aria-expanded', 'false'); }
+    if (api && api.setCompact && !fromMain) api.setCompact(compact);
+    header();
+  }
+  $('#compbtn').addEventListener('click', () => setCompact(!compact));
+
+  // ---- settings ----
+  const setPanel = $('#settings');
+  $('#setbtn').addEventListener('click', () => {
+    if (compact) setCompact(false);
+    setPanel.hidden = !setPanel.hidden;
+    $('#setbtn').setAttribute('aria-expanded', String(!setPanel.hidden));
+    if (!setPanel.hidden) $('#main').scrollTop = 0;
+  });
+  const prefBox = (id, key) => {
+    const el = $(id);
+    el.checked = !!RR.prefs[key];
+    el.addEventListener('change', () => { RR.prefs[key] = el.checked; RR.savePrefs(); if (key === 'sound' && el.checked) RR.beep(1); });
+  };
+  prefBox('#snd', 'sound');
+  prefBox('#toast', 'toasts');
+  prefBox('#showdone', 'showOnDone');
+  prefBox('#pnotes', 'patchNotes');
+
+  const showOpacity = v => { $('#op').value = String(v); $('#opv').textContent = v + '%'; };
+  $('#op').addEventListener('input', e => {
+    const v = Number(e.target.value);
+    showOpacity(v);
+    if (api) api.setOpacity(v / 100);
+  });
+
+  let clickThrough = false, locked = false;
+  const showWin = s => {
+    if ('clickThrough' in s) {
+      clickThrough = !!s.clickThrough;
+      $('#ct').hidden = !clickThrough;
+      $('#ctbtn').textContent = clickThrough ? 'Click-through off' : 'Click-through on';
+    }
+    if ('locked' in s) {
+      locked = !!s.locked;
+      document.body.classList.toggle('locked', locked);
+      $('#lockbtn').setAttribute('aria-pressed', String(locked));
+      $('#lockbtn').textContent = locked ? 'Unlock position' : 'Lock position';
+    }
+    if ('compact' in s && !!s.compact !== compact) setCompact(!!s.compact, true);
+  };
+  $('#ctbtn').addEventListener('click', () => { if (api) api.setClickThrough(!clickThrough); });
+  $('#lockbtn').addEventListener('click', () => { if (api && api.setLocked) api.setLocked(!locked); });
+  $$('.snap [data-snap]').forEach(b => b.addEventListener('click', () => { if (api && api.snap) api.snap(b.dataset.snap); }));
+
+  // ---- hotkeys: show, and change by pressing a new combo ----
+  const KEY_INFO = { toggle: 'Show or hide the overlay', timer: 'Start or restart the city timer', click: 'Click-through on or off', compact: 'Compact mode on or off' };
+  let keyState = { keys: {}, registered: {} }, recording = null;
+  const pretty = combo => String(combo || '').replace('CommandOrControl', 'Ctrl').split('+').filter(Boolean);
+  function renderKeys() {
+    $('#keys').innerHTML = Object.keys(KEY_INFO).map(name => {
+      const combo = keyState.keys[name] || '';
+      const bad = keyState.registered[name] === false;
+      const rec = recording === name;
+      const caps = rec ? '<kbd>Press keys…</kbd>' : pretty(combo).map(k => `<kbd>${RR.esc(k)}</kbd>`).join('');
+      return `<dt class="${rec ? 'rec' : ''}">${caps}</dt><dd${bad ? ' class="bad"' : ''}><span>${KEY_INFO[name]}${bad ? ' (taken by another app)' : ''}</span><button type="button" data-key="${name}">${rec ? 'Cancel' : 'Change'}</button></dd>`;
+    }).join('') + '<dt></dt><dd><span></span><button type="button" id="keyreset">Reset all</button></dd>';
+  }
+  const KEYMAP = { Space: 'Space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', Insert: 'Insert', Delete: 'Delete' };
+  function accelFrom(e) {
+    let key = null;
+    if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
+    else if (/^Digit\d$/.test(e.code)) key = e.code.slice(5);
+    else if (/^F\d{1,2}$/.test(e.code)) key = e.code;
+    else if (/^Numpad\d$/.test(e.code)) key = 'num' + e.code.slice(6);
+    else if (KEYMAP[e.code]) key = KEYMAP[e.code];
+    if (!key) return null;
+    const mods = [];
+    if (e.ctrlKey) mods.push('CommandOrControl');
+    if (e.altKey) mods.push('Alt');
+    if (e.shiftKey) mods.push('Shift');
+    if (!mods.length && !/^F\d/.test(key)) return null; // plain letters would block typing everywhere
+    return [...mods, key].join('+');
+  }
+  const keyMsg = t => { const m = $('#keymsg'); m.textContent = t || ''; m.hidden = !t; };
+  $('#keys').addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'keyreset') {
+      if (api && api.resetHotkeys) { keyState = await api.resetHotkeys(); recording = null; keyMsg('Hotkeys reset.'); renderKeys(); }
+      return;
+    }
+    recording = recording === b.dataset.key ? null : b.dataset.key;
+    keyMsg(recording ? 'Hold Ctrl, Alt or Shift and press a key. Esc cancels.' : '');
+    renderKeys();
+  });
+  window.addEventListener('keydown', async e => {
+    if (!recording) return;
+    e.preventDefault();
+    if (e.code === 'Escape') { recording = null; keyMsg(''); renderKeys(); return; }
+    if (['ControlLeft', 'ControlRight', 'ShiftLeft', 'ShiftRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'].includes(e.code)) return;
+    const accel = accelFrom(e);
+    if (!accel) { keyMsg('Use Ctrl, Alt or Shift with a key (or an F key alone).'); return; }
+    const name = recording;
+    recording = null;
+    if (!api || !api.setHotkey) { renderKeys(); return; }
+    const res = await api.setHotkey(name, accel);
+    keyState = { keys: res.keys || keyState.keys, registered: res.registered || keyState.registered };
+    keyMsg(res.ok ? '' : (res.error || 'That combo is taken. Try another.'));
+    renderKeys();
+  });
+
+  // ---- updates ----
+  function showUpdate(u) {
+    if (!u) return;
+    const box = $('#upd'), btn = $('#updbtn'), link = $('#updlink');
+    btn.hidden = true; link.hidden = true;
+    let msg = '';
+    if (u.status === 'available' && u.auto) msg = `Downloading update ${u.latest}…`;
+    else if (u.status === 'available') { msg = `Update ${u.latest} is out`; if (u.url) { link.hidden = false; link.href = u.url; } }
+    else if (u.status === 'ready') { msg = `Update ${u.latest} is ready`; btn.hidden = false; }
+    box.hidden = !msg;
+    $('#updmsg').textContent = msg;
+    const note = { 'none': 'You have the latest version.', 'not-configured': 'Updates are not set up for this build.', 'error': 'Could not check for updates.' }[u.status];
+    if (note) $('#ver').textContent = `v${u.current || ''} · ${note}`;
+  }
+  $('#updbtn').addEventListener('click', () => { if (api && api.installUpdate) api.installUpdate(); });
+  $('#updlink').addEventListener('click', e => { e.preventDefault(); const h = $('#updlink').href; if (/^https:\/\//.test(h)) window.open(h); });
+  $('#updcheck').addEventListener('click', async () => {
+    if (!api || !api.checkUpdate) return;
+    $('#ver').textContent = 'Checking…';
+    showUpdate(await api.checkUpdate());
+  });
+
+  // ---- window controls and hotkeys ----
+  if (api) {
+    $('#hidebtn').addEventListener('click', () => api.hide());
+    $('#quitbtn').addEventListener('click', () => api.quit());
+    api.onHotkey(name => {
+      if (name === 'compact') setCompact(!compact);
+      RR.emit('hotkey', name);
+    });
+    api.onState(showWin);
+    if (api.onUpdate) api.onUpdate(showUpdate);
+    api.info().then(info => {
+      showOpacity(Math.round((info.opacity || 0.94) * 100));
+      showWin({ clickThrough: info.clickThrough, locked: info.locked, compact: info.compact });
+      keyState = { keys: info.keys || {}, registered: info.registered || {} };
+      renderKeys();
+      $('#ver').textContent = 'v' + (info.version || '');
+    }).catch(() => { /* keep defaults */ });
+  } else {
+    // plain browser preview: no window controls
+    ['#hidebtn', '#quitbtn', '#ctbtn', '#lockbtn', '#updcheck'].forEach(s => { $(s).hidden = true; });
+    $('#op').disabled = true;
+    renderKeys();
+  }
+
+  RR.module('wipe', () => { sync(); openPhases(); });
+  RR.tick(header);
+  setInterval(clock, 15000);
+  RR.boot();
+
+  // `npm run smoke` reads this to check the window rendered
+  window.__rr = {
+    report: () => {
+      const out = {
+        phases: P.length,
+        items: ALL.length,
+        rendered: $$('#list li').length,
+        open: $$('.ph').filter(d => d.open).map(d => d.dataset.p),
+        tab: RR.tabs.current,
+        bridge: !!api
+      };
+      for (const k of Object.keys(RR.report)) { try { out[k] = RR.report[k](); } catch (e) { out[k] = 'error: ' + e.message; } }
+      return out;
+    }
+  };
+})();

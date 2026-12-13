@@ -1,0 +1,146 @@
+'use strict';
+// Shared helpers for every overlay module. Loaded first; app.js calls RR.boot() last.
+//
+// Module contract:
+//   RR.module(name, initFn)        register; initFn runs once at boot, after the DOM exists
+//   RR.tick(fn)                     fn runs every 500 ms (keep it cheap; patch text, don't rebuild)
+//   RR.on(evt, fn) / RR.emit(evt, data)
+//   RR.store.get(key, fallback) / RR.store.set(key, value)   JSON in localStorage under "rr-" + key
+//   RR.timers.*                     persistent countdowns with one-time "done" notification
+//   RR.report[name] = () => obj     extra data for `npm run smoke`
+//
+// Events: 'tab' (name) · 'hotkey' ('timer'|'compact'|...) · 'prefs' (prefs) · 'timers' (id)
+//         'timer:done' ({id,label}) · 'wipe:new' ({at, opened, done, total}) · 'wipe:undo' ({at})
+(() => {
+  const RR = window.RR = window.RR || {};
+  RR.api = window.overlay || null; // null in a plain browser
+  RR.report = RR.report || {};
+
+  RR.$ = (s, root = document) => root.querySelector(s);
+  RR.$$ = (s, root = document) => [...root.querySelectorAll(s)];
+  RR.esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  RR.pad = n => String(n).padStart(2, '0');
+  RR.money = n => {
+    n = Math.round(Number(n) || 0);
+    const a = Math.abs(n), s = n < 0 ? '-' : '';
+    if (a >= 1e6) return s + '$' + (+(a / 1e6).toFixed(a >= 1e7 ? 1 : 2)) + 'M';
+    if (a >= 1e4) return s + '$' + (+(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)) + 'k';
+    return s + '$' + a.toLocaleString('en-US');
+  };
+  RR.dur = ms => {
+    const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+    return h ? `${h}:${RR.pad(m)}:${RR.pad(x)}` : `${RR.pad(m)}:${RR.pad(x)}`;
+  };
+  RR.num = (v, fb = 0) => { const n = Number(String(v).replace(/[^0-9.\-]/g, '')); return Number.isFinite(n) ? n : fb; };
+
+  RR.store = {
+    get(k, fb) {
+      try { const v = JSON.parse(localStorage.getItem('rr-' + k)); return v == null ? fb : v; } catch { return fb; }
+    },
+    set(k, v) { try { localStorage.setItem('rr-' + k, JSON.stringify(v)); } catch { /* storage full or blocked */ } }
+  };
+
+  // ---- events ----
+  const ev = {};
+  RR.on = (n, fn) => { (ev[n] = ev[n] || []).push(fn); };
+  RR.emit = (n, d) => {
+    for (const fn of ev[n] || []) { try { fn(d); } catch (e) { console.error('event ' + n + ': ' + (e && e.stack || e)); } }
+  };
+
+  // ---- preferences ----
+  const DEF = { sound: true, toasts: true, showOnDone: false, patchNotes: true };
+  const savedPrefs = RR.store.get('prefs', null);
+  RR.prefs = Object.assign({}, DEF, savedPrefs || {});
+  const oldU = RR.store.get('overlay-v1', null); // 0.1/0.2 kept the beep setting here
+  if (!savedPrefs && oldU && typeof oldU.sound === 'boolean') RR.prefs.sound = oldU.sound;
+  RR.savePrefs = () => { RR.store.set('prefs', RR.prefs); RR.emit('prefs', RR.prefs); };
+
+  // ---- sound and notifications ----
+  let ac = null;
+  RR.beep = (n = 1, freq = 880) => {
+    if (!RR.prefs.sound) return;
+    try {
+      ac = ac || new AudioContext();
+      for (let k = 0; k < n; k++) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'square'; o.frequency.value = freq; g.gain.value = 0.05;
+        o.connect(g); g.connect(ac.destination);
+        const t = ac.currentTime + k * 0.25;
+        o.start(t); o.stop(t + 0.15);
+      }
+    } catch { /* no audio device */ }
+  };
+  RR.notify = (title, body = '', o = {}) => {
+    RR.beep(o.beeps == null ? 2 : o.beeps);
+    if (RR.prefs.toasts && RR.api && RR.api.notify) RR.api.notify(String(title), String(body));
+    if (RR.prefs.showOnDone && RR.api && RR.api.show) RR.api.show();
+    RR.emit('notified', { title, body });
+  };
+
+  // ---- persistent countdowns ----
+  const T = RR.store.get('timers', {});
+  const saveT = () => RR.store.set('timers', T);
+  RR.timers = {
+    // opts.notify=false: no automatic "ready" notification (the module handles its own alerts)
+    start(id, ms, label, opts = {}) {
+      T[id] = { end: Date.now() + ms, dur: ms, label: label || id, fired: false, notify: opts.notify !== false };
+      saveT(); RR.emit('timers', id);
+    },
+    stop(id) { if (T[id]) { delete T[id]; saveT(); RR.emit('timers', id); } },
+    get: id => T[id] || null,
+    running: id => !!T[id],
+    left: id => (T[id] ? Math.max(0, T[id].end - Date.now()) : null),
+    done: id => !!T[id] && T[id].end <= Date.now(),
+    all: () => Object.keys(T).map(id => Object.assign({ id }, T[id], { left: Math.max(0, T[id].end - Date.now()) })),
+    soonest() { return this.all().filter(t => t.left > 0).sort((a, b) => a.left - b.left)[0] || null; }
+  };
+  function checkTimers() {
+    let changed = false;
+    const now = Date.now();
+    for (const id of Object.keys(T)) {
+      const t = T[id];
+      if (t.fired || t.end > now) continue;
+      t.fired = true; changed = true;
+      const stale = now - t.end > 10 * 60 * 1000; // finished long ago while the app was closed: no noise
+      if (t.notify && !stale) RR.notify(`${t.label} ready`, 'Timer finished');
+      RR.emit('timer:done', { id, label: t.label, stale });
+    }
+    if (changed) saveT();
+  }
+
+  // ---- tabs ----
+  RR.tabs = {
+    current: null,
+    show(name) {
+      const tabs = RR.$$('#tabs [data-tab]');
+      if (!tabs.some(b => b.dataset.tab === name)) name = tabs[0] && tabs[0].dataset.tab;
+      for (const b of tabs) {
+        const on = b.dataset.tab === name;
+        b.setAttribute('aria-selected', String(on));
+        const sec = document.getElementById('tab-' + b.dataset.tab);
+        if (sec) sec.hidden = !on;
+      }
+      RR.tabs.current = name;
+      RR.store.set('tab', name);
+      const main = RR.$('#main'); if (main) main.scrollTop = 0;
+      RR.emit('tab', name);
+    }
+  };
+
+  // ---- modules and boot ----
+  const mods = [], ticks = [];
+  RR.module = (name, init) => mods.push({ name, init });
+  RR.tick = fn => ticks.push(fn);
+  const runTicks = () => { for (const fn of ticks) { try { fn(); } catch (e) { console.error('tick: ' + (e && e.stack || e)); } } };
+  RR.boot = () => {
+    for (const m of mods) {
+      try { m.init(); } catch (e) { console.error('module ' + m.name + ': ' + (e && e.stack || e)); }
+    }
+    const tabBar = RR.$('#tabs');
+    if (tabBar) tabBar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) RR.tabs.show(b.dataset.tab); });
+    RR.tabs.show(RR.store.get('tab', 'wipe'));
+    checkTimers();
+    runTicks();
+    setInterval(() => { checkTimers(); runTicks(); }, 500);
+  };
+})();

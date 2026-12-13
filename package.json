@@ -1,0 +1,54 @@
+{
+  "name": "rob-run-overlay",
+  "productName": "Rob Run Overlay",
+  "version": "0.3.0",
+  "description": "Unofficial wipe checklist, timers, calculators and price lookup for Rob Run, in a separate always-on-top window. It never reads, injects into or changes the game.",
+  "main": "main.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke",
+    "dist": "electron-builder --win nsis portable --publish never",
+    "release": "electron-builder --win nsis portable --publish always"
+  },
+  "build": {
+    "appId": "io.github.robrunoverlay",
+    "productName": "Rob Run Overlay",
+    "publish": {
+      "provider": "github",
+      "owner": "visualsbyrev-cmyk",
+      "repo": "rob-run-overlay"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Rob-Run-Overlay-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Rob-Run-Overlay-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

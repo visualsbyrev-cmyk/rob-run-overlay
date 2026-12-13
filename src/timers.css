@@ -1,0 +1,78 @@
+/* Timers tab. New classes are tm-*; the city timer reuses .timer/.tl/.tbig/.tbtns from style.css. */
+
+/* section titles: taped paper labels like the checklist */
+.tm-h{display:flex;align-items:center;gap:8px;margin:22px 0 10px;padding-top:4px}
+.tm-h:first-child{margin-top:8px}
+.tm-h .lab{max-width:64%}
+.tm-h .pw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* city timer extras */
+.timer.warn #tnote{color:var(--orange)}
+#tm-city .tl .cap{white-space:nowrap}
+
+/* timer cards (grow rooms, reactors, freezer, workshops) */
+.tm-card{display:flex;flex-direction:column;gap:8px;border-left:4px solid rgba(255,255,255,.2)}
+.tm-card.tm-on{border-left-color:var(--blue)}
+.tm-card.tm-done{border-left-color:var(--lime)}
+.tm-card.tm-done .hbar i{background:var(--lime)}
+.tm-head{display:flex;align-items:center;gap:8px}
+.tm-head .sect{flex:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.tm-blue{background:var(--blue);color:#fff}
+.tm-x{min-height:24px;padding:0 8px;font-size:12px}
+.tm-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 12px}
+.tm-num{font:800 italic 32px/.95 var(--cond);font-variant-numeric:tabular-nums;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap}
+.tm-card:not(.tm-on):not(.tm-done) .tm-num{color:var(--mut)}
+.tm-card.tm-done .tm-num{color:var(--lime)}
+.tm-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto;text-align:right}
+.tm-side .sub{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm-card .btnrow .lime{flex:1 1 auto}
+
+/* upgrade toggles (pressed = white, like the other toggles) */
+.tm-tgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tm-tg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:38px;padding:4px 3px}
+.tm-tg b{font-weight:700;white-space:nowrap}
+.tm-tg small{font:600 11px/1 var(--cond);letter-spacing:.03em;opacity:.72;white-space:nowrap}
+.tm-tg[aria-pressed=true] small{opacity:.85}
+.tm-tg.tm-wide{flex-direction:row;justify-content:space-between;gap:8px;min-height:32px;padding:0 10px;text-align:left}
+.tm-tg.tm-wide small{overflow:hidden;text-overflow:ellipsis}
+
+.tm-add{width:100%;margin:0 0 10px;border-style:dashed;color:var(--mut)}
+.tm-add:hover{color:var(--ink)}
+.tm-note{margin:-2px 2px 10px}
+
+/* small collapsible settings */
+.tm-set{margin:0 0 10px}
+.tm-set summary{list-style:none;display:inline-flex;align-items:center;gap:7px;min-height:24px;cursor:pointer;user-select:none;
+  font:600 12px/1 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.tm-set summary::-webkit-details-marker{display:none}
+.tm-set summary::before{content:"";border-left:6px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.tm-set[open] summary::before{transform:rotate(90deg)}
+.tm-set summary:hover{color:var(--ink)}
+.tm-setb{display:flex;flex-direction:column;gap:7px;margin-top:4px;padding:9px 12px;background:var(--plate);border-radius:5px}
+.tm-f{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tm-f .tm-fl{flex:1 1 140px;font-size:13px}
+.tm-f input{flex:none;width:72px}
+.tm-tier{flex-wrap:nowrap}
+.tm-tier .cap{flex:none}
+.tm-tier select{flex:1}
+
+/* contraband profit */
+.tm-profit{display:flex;flex-direction:column;gap:6px}
+.tm-pr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;font-size:13px}
+.tm-pr b{font:700 italic 15px/1.1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* bush respawn route */
+.tm-bsum{display:flex;flex-direction:column;gap:7px}
+.tm-bsum .tm-row{align-items:center}
+.tm-bsum .big{margin:0}
+.tm-stops{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
+.tm-stop{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:4px 5px 4px 8px;
+  background:var(--tile);border:1px solid rgba(255,255,255,.07);border-left:3px solid var(--lime);border-radius:4px}
+.tm-stop.tm-wait{border-left-color:var(--blue)}
+.tm-sn{font:800 italic 16px/1 var(--cond);color:var(--mut);text-align:center}
+.tm-snm{font:600 13.5px/1.2 var(--body);overflow:hidden;text-overflow:ellipsis}
+.tm-snm small{display:block;font-size:11.5px;font-weight:400;color:var(--mut)}
+.tm-stop.tm-wait .tm-snm{color:var(--mut)}
+.tm-sst{min-width:46px;text-align:center;font:700 italic 15px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm-sst.chip{font:700 12px/1 var(--cond)}
+.tm-stop button{min-height:26px;padding:0 8px;font-size:12px}

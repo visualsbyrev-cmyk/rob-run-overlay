@@ -1,0 +1,59 @@
+/* More tab: log-off checklist, wipe history, patch notes. Builds on style.css (plates, taped labels, paper notes, ticks). */
+.mo [hidden]{display:none!important}
+.mo{overflow-wrap:anywhere}
+.mo-sec{margin:0 0 20px}
+.mo-head{display:flex;align-items:center;gap:8px;margin:12px 0 12px;padding-top:4px}
+.mo-sec:first-child .mo-head{margin-top:6px}
+.mo-end{margin-left:auto;flex:none}
+.mo-head button{min-height:26px;padding:0 10px;font-size:12px}
+.mo-head button:disabled{opacity:.55;cursor:default}
+
+/* 1. log-off checklist */
+.mo-clear{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:9px 12px;border-radius:5px;background:var(--lime);color:var(--limeink);
+  font:800 italic 18px/1.1 var(--cond);text-transform:uppercase;letter-spacing:.01em;box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.mo-tick{flex:none;width:12px;height:7px;border-left:3px solid var(--limeink);border-bottom:3px solid var(--limeink);transform:translateY(-2px) rotate(-45deg)}
+.mo-back{margin:0 0 12px;border-left:4px solid var(--blue);font:700 italic 16px/1.25 var(--cond);text-transform:uppercase;letter-spacing:.02em}
+.mo-back b{font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+.mo-back.mo-none{border-left-color:rgba(255,255,255,.3);color:var(--mut);font-size:14px}
+.mo-list{list-style:none;margin:0 0 0 12px;padding:0 0 2px 14px;border-left:2px solid rgba(255,255,255,.55)}
+.mo-list li{position:relative;margin:0 0 6px}
+.mo-list li::before{content:"";position:absolute;left:-14px;top:20px;width:12px;height:2px;background:rgba(255,255,255,.55)}
+.hide .mo-list li.done{display:block} /* the wipe tab's "Hide done" is page-wide; keep log-off ticks visible */
+.mo-lfoot{margin-top:8px}
+
+/* 2. wipe history */
+.mo-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mo-tot div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mo-tot b{font:800 italic 26px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo-tot small{color:var(--mut);font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo-hadd{margin:0 0 12px}
+.mo-wipe{display:flex;flex-direction:column;gap:8px}
+.mo-wtop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.mo-range{flex:1 1 160px;font:700 italic 16px/1.15 var(--cond);text-transform:uppercase;letter-spacing:.01em}
+.mo-nw{white-space:nowrap}
+.mo-past{color:var(--orange)}
+.mo-f{display:flex;flex-direction:column;gap:4px}
+.mo-wipe input[type=date]{font:500 14px var(--body);padding:4px 6px;border-radius:4px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);
+  color:var(--ink);min-height:30px;width:100%;color-scheme:dark}
+.mo-wipe input::placeholder{color:rgba(189,184,174,.6)}
+.mo-wfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.mo-wfoot button{min-height:26px;padding:0 10px;font-size:12px}
+.mo-cf{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px}
+.mo-cfq{font:700 italic 15px/1.2 var(--cond);text-transform:uppercase;color:var(--red)}
+.mo-empty{margin-top:6px}
+
+/* 3. patch notes */
+.mo-ago{margin:-4px 0 8px}
+.mo-wait{padding:4px 0 8px}
+.mo-err{border-left:4px solid var(--red);display:flex;flex-direction:column;gap:5px}
+.mo-err .cap{color:var(--red)}
+.mo-errt{margin:0;font-size:13px}
+.mo-pn{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.mo-pt{margin:0;font:600 14.5px/1.25 var(--body);color:var(--ink)}
+.mo-pd{font-size:11.5px}
+.mo-ex{margin:4px 0 0;color:var(--mut);font-size:12.5px;line-height:1.4;max-height:calc(1.4em * 4);overflow:hidden;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4}
+.mo-link{margin-top:6px;font:700 12.5px/1 var(--cond);letter-spacing:.07em;text-transform:uppercase;color:var(--lime);text-decoration:none;
+  border-bottom:1px solid rgba(200,240,61,.5);padding-bottom:2px}
+.mo-link:hover{border-bottom-color:var(--lime)}
+.mo-src{margin-top:4px}

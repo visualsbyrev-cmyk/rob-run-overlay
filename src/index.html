@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rob Run Overlay</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="timers.css">
+<link rel="stylesheet" href="tools.css">
+<link rel="stylesheet" href="more.css">
+</head>
+<body>
+<header class="bar">
+  <span class="hash" aria-hidden="true">#</span>
+  <span class="logo">ROB RUN</span>
+  <span class="mini"><span id="mday">Set server time</span> <span id="mleft" class="r"></span><span id="mcity"></span></span>
+  <span class="btns">
+    <button id="compbtn" class="ic" type="button" title="Compact mode (Ctrl+Shift+C)" aria-label="Compact mode" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 4h16v2H4zm0 7h16v2H4zm0 7h10v2H4z"/></svg>
+    </button>
+    <button id="setbtn" class="ic" type="button" title="Settings" aria-label="Settings" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+    </button>
+    <button id="hidebtn" class="ic" type="button" title="Hide (Ctrl+Shift+Space brings it back)" aria-label="Hide">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2.4H5z"/></svg>
+    </button>
+    <button id="quitbtn" class="ic" type="button" title="Quit" aria-label="Quit">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>
+    </button>
+  </span>
+</header>
+
+<div id="ct" class="ct" hidden>Click-through on · Ctrl+Shift+X to click the overlay</div>
+<div id="upd" class="upd" hidden><span id="updmsg"></span><button id="updbtn" type="button" class="lime" hidden>Restart</button><a id="updlink" href="#" hidden>Download</a></div>
+
+<!-- compact mode: a thin strip with the essentials -->
+<section id="compact" class="cstrip" hidden>
+  <div class="cl"><span class="cap">Wipe</span><b id="cwipe">–</b></div>
+  <div class="cl"><span class="cap">City</span><b id="ccity">40:00</b></div>
+  <div class="cl"><span class="cap" id="cnextlbl">Next timer</span><b id="cnext">–</b></div>
+  <p id="cstep" class="cstep"></p>
+</section>
+
+<nav id="tabs" class="tabs" aria-label="Sections">
+  <button type="button" data-tab="wipe" aria-selected="true">Wipe</button>
+  <button type="button" data-tab="timers" aria-selected="false">Timers</button>
+  <button type="button" data-tab="calc" aria-selected="false">Calc</button>
+  <button type="button" data-tab="info" aria-selected="false">Info</button>
+  <button type="button" data-tab="more" aria-selected="false">More</button>
+</nav>
+
+<main id="main">
+  <section id="settings" class="plate settings" hidden>
+    <label for="op" class="lrow"><span class="cap">Opacity</span> <output id="opv">94%</output></label>
+    <input type="range" id="op" min="35" max="100" step="1" value="94">
+    <label class="chk"><input type="checkbox" id="snd"> Sounds (city timer and other timers)</label>
+    <label class="chk"><input type="checkbox" id="toast"> Windows notifications when a timer finishes</label>
+    <label class="chk"><input type="checkbox" id="showdone"> Bring the overlay back when a timer finishes</label>
+    <label class="chk"><input type="checkbox" id="pnotes"> Load Kefir's patch notes from Steam</label>
+    <span class="cap">Window</span>
+    <div class="btnrow">
+      <button id="ctbtn" type="button">Click-through on</button>
+      <button id="lockbtn" type="button" aria-pressed="false">Lock position</button>
+    </div>
+    <div class="snap" role="group" aria-label="Snap to a corner">
+      <span class="cap">Snap</span>
+      <button type="button" data-snap="tl" title="Top left">↖</button>
+      <button type="button" data-snap="tr" title="Top right">↗</button>
+      <button type="button" data-snap="bl" title="Bottom left">↙</button>
+      <button type="button" data-snap="br" title="Bottom right">↘</button>
+    </div>
+    <span class="cap">Hotkeys</span>
+    <dl id="keys" class="keys"></dl>
+    <p id="keymsg" class="sub" hidden></p>
+    <div class="btnrow"><button id="updcheck" type="button">Check for updates</button><span id="ver" class="sub"></span></div>
+    <p class="fine">A separate window only. It never reads, injects into or changes Rob Run. Run the game in borderless windowed mode so this can sit on top.</p>
+  </section>
+
+  <section id="tab-wipe" class="tab">
+    <div class="plate clock">
+      <label for="opened" class="cap">Server opened</label>
+      <div class="row"><input type="datetime-local" id="opened"><button id="now" type="button">Now</button></div>
+      <p class="big"><span id="wday">Set the server time</span> <span id="wleft" class="r"></span></p>
+      <p id="when" class="sub">The wipe hits 7 days after the server opens.</p>
+    </div>
+    <div class="tools">
+      <button id="hide" type="button" aria-pressed="false">Hide done</button>
+      <button id="all" type="button" aria-pressed="false">All phases</button>
+      <button id="reset" type="button" class="warn">New wipe</button>
+    </div>
+    <div id="confirm" class="plate cf" hidden>
+      <span id="cfmsg">Clear every tick and the server time for a new wipe?</span>
+      <button id="cfyes" type="button" class="warn">Clear</button>
+      <button id="cfno" type="button">Cancel</button>
+    </div>
+    <div class="prog">
+      <span class="cap">Wipe progress</span>
+      <span id="tot">0 / 0</span>
+      <div class="hbar"><i id="totbar"></i></div>
+    </div>
+    <div id="list"></div>
+    <p class="fine foot">Unofficial fan tool, not made by or linked to Kefir. Figures are what guide creators reported in their videos (Nov to Dec 2026); prices can change by server or patch.</p>
+  </section>
+
+  <section id="tab-timers" class="tab" hidden></section>
+  <section id="tab-calc" class="tab" hidden></section>
+  <section id="tab-info" class="tab" hidden></section>
+  <section id="tab-more" class="tab" hidden></section>
+</main>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="prices.js"></script>
+<script src="timers.js"></script>
+<script src="tools.js"></script>
+<script src="more.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
