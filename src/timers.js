@@ -129,14 +129,19 @@
   // assumes the Notoriety and sell-spot bonuses multiply (as the Calc tab does); not confirmed
   const bagPrice = (x, c) => Math.round(x.bag * (1 + FENCE_BONUS[c.not - 1]) * (1 + SPOTS[c.spot].p));
   const maturePrice = (x, c) => Math.round(x.mature * (1 + SMUG_BONUS[c.not - 1]));
+  // min/max/avg: what the harvest sells for (with your Notoriety and sell spot)
+  // bags: how many bags it gives; base: their value the way the game's bag shows it (base prices, no bonuses)
   function payout(r, c) {
     const ex = r.res ? RES : { max: 0, avg: 0 };
     let min = 0, max = 0, avg = 0;
+    const bags = { min: 0, max: 0, avg: 0 }, base = { min: 0, max: 0, avg: 0 };
     for (const x of RAR) {
       const q = r[x.k] || 0, p = bagPrice(x, c);
       min += q * BAGS.min * p; max += q * (BAGS.max + ex.max) * p; avg += q * (BAGS.avg + ex.avg) * p;
+      bags.min += q * BAGS.min; bags.max += q * (BAGS.max + ex.max); bags.avg += q * (BAGS.avg + ex.avg);
+      base.min += q * BAGS.min * x.bag; base.max += q * (BAGS.max + ex.max) * x.bag; base.avg += q * (BAGS.avg + ex.avg) * x.bag;
     }
-    return { min, max, avg: Math.round(avg) };
+    return { min, max, avg: Math.round(avg), bags, base };
   }
   // last days: keep harvesting each bush until the wipe, or sell it mature to the Smuggler now?
   function advice(r, c, msLeft, growTime) {
@@ -207,8 +212,10 @@
       <div class="tm-bq">${RAR.map(x => `<label class="tm-bqf tm-${x.k}"><span>${x.short}</span><input type="number" min="0" max="${MAX_BUSHES}" step="1" inputmode="numeric" placeholder="0" data-in="bush" data-n="${i}" data-k="${x.k}" value="${r[x.k] ? esc(r[x.k]) : ''}" aria-label="Room ${i} ${x.name} bushes"></label>`).join('')}</div>
       ${toggle('res', i, 'res', r.res, 'Next to a reservoir', '+0.75 bag avg', 'Reservoir next to the tables: 50% chance of 1–2 extra bags per bush, about +0.75 on average', ' tm-wide')}
       <div class="tm-pay" data-r="${p}pay">
-        <div class="tm-pr"><span>Per harvest</span><b data-r="${p}rng"></b></div>
-        <div class="tm-pr"><span>Average</span><span class="chip" data-r="${p}avg"></span></div>
+        <div class="tm-pr"><span>Bags per harvest</span><b data-r="${p}bags"></b></div>
+        <div class="tm-pr" title="What the game's bag shows: base prices, before Notoriety and sell-spot bonuses"><span>Bag value in game</span><b data-r="${p}base"></b></div>
+        <div class="tm-pr"><span data-r="${p}selll">Sells for</span><b data-r="${p}rng"></b></div>
+        <div class="tm-pr"><span>Average sale</span><span class="chip" data-r="${p}avg"></span></div>
         <div class="tm-pr"><span>Per hour</span><b data-r="${p}hr"></b></div>
       </div>
       <p class="fine" data-r="${p}none">Enter your bushes to see what a harvest pays.</p>
@@ -354,6 +361,11 @@
       txt(p + 'cnt', `${n} / ${MAX_BUSHES}`);
       cls(p + 'cnt', 'tm-full', n === MAX_BUSHES);
       show(p + 'pay', n > 0); show(p + 'none', n === 0);
+      const about = (lo, hi, mid, f) => `${f(lo)}–${f(hi)} · about ${f(mid)}`;
+      const whole = v => String(Math.round(v));
+      txt(p + 'bags', about(pay.bags.min, pay.bags.max, pay.bags.avg, whole));
+      txt(p + 'base', about(pay.base.min, pay.base.max, pay.base.avg, RR.money));
+      txt(p + 'selll', `Sells for · Notoriety ${c.not}${c.spot === 'looty' ? '' : ', ' + SPOTS[c.spot].t}`);
       txt(p + 'rng', `${RR.money(pay.min)}–${RR.money(pay.max)}`);
       txt(p + 'avg', RR.money(pay.avg));
       txt(p + 'hr', RR.money(pay.avg * HOUR / ms) + '/hr');
@@ -506,6 +518,10 @@
   function setBush(el, final) {
     const r = G.rooms[(Number(el.dataset.n) || 1) - 1], k = el.dataset.k;
     if (!r || !RAR.some(x => x.k === k)) return;
+    // something the box can't read (it reports it as empty): flag it instead of quietly counting 0
+    const bad = !!(el.validity && el.validity.badInput);
+    el.classList.toggle('tm-bad', bad);
+    if (bad) return;
     const raw = el.value.trim();
     const v = raw === '' ? 0 : Math.max(0, Math.min(MAX_BUSHES - (bushTotal(r) - r[k]), Math.round(RR.num(raw, 0))));
     if (r[k] !== v) { r[k] = v; saveG(); }

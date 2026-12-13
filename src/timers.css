@@ -52,6 +52,7 @@
 .tm-epic span{background:#9b5cf0;color:#fff}
 .tm-leg span{background:#f2a92e;color:#21160a}
 .tm-bqf input{text-align:center;padding:4px 2px}
+.tm-bqf input.tm-bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red);color:var(--red)}
 .tm-pay{display:flex;flex-direction:column;gap:5px}
 .tm-pay[hidden]{display:none}
 .tm-pay .chip{font-variant-numeric:tabular-nums}

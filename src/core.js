@@ -197,6 +197,27 @@
     RR.pins.toggle(b.dataset.pin, b.dataset.pinTitle);
   });
 
+  // ---- number boxes: only what the box can hold ----
+  // A number box reads "29e" as empty (so it counted as 0 while still showing 29e). Block the keys that
+  // make such values: e/E and + always, - when the box can't go below 0, . and , when it takes whole numbers.
+  const wholeOnly = el => { const s = el.getAttribute('step'); return !s || s === '1'; };
+  const noMinus = el => { const m = el.getAttribute('min'); return m !== null && Number(m) >= 0; };
+  document.addEventListener('keydown', e => {
+    const el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'number' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[eE+]$/.test(e.key) || (e.key === '-' && noMinus(el)) || ((e.key === '.' || e.key === ',') && wholeOnly(el))) e.preventDefault();
+  }, true);
+  document.addEventListener('paste', e => {
+    const el = e.target;
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+    const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
+    const clean = wholeOnly(el) ? t.replace(/[^\d]/g, '') : t.replace(/[^\d.]/g, '');
+    if (clean === t.trim()) return;
+    e.preventDefault();
+    el.value = clean;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
+
   // ---- tabs ----
   RR.tabs = {
     current: null,

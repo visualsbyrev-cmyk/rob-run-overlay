@@ -1,6 +1,10 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.7.1', items: [
+    'Fixed: a stray letter in a number box (like "29e" for bushes) was quietly counted as 0. Number boxes now only take digits, and anything unreadable is outlined in red.',
+    'Grow rooms now show bags per harvest and the bag value the way the game shows it (base prices), next to what it sells for at your Notoriety, so you can check a real harvest against it.'
+  ] },
   { v: '0.7.0', items: [
     'Shows itself when ROB RUN starts and hides when it closes. It only checks the list of running program names, like Task Manager; turn it off in Settings → Window or the tray menu.',
     'Tray icon by the clock: click to show or hide, right-click for compact mode, the dashboard, click-through, start with Windows, updates and quit.',
