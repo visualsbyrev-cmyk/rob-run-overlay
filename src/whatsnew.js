@@ -1,6 +1,12 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.6.0', items: [
+    'Pins: the pin icon on a timer, heist card, the advisor\'s best buy or the next step puts that card in its own small always-on-top window.',
+    'Second-monitor dashboard (Settings → Window): the checklist, timers and a third tab side by side on a whole screen.',
+    'Quick search: Ctrl+K in the overlay, or set a global hotkey. Finds prices, cars, parts, keys, heists, steps, tools and settings.',
+    'The advisor now plans the rest of the wipe: what to buy in order, when, and the cash you\'d end on.'
+  ] },
   { v: '0.5.0', items: [
     '"What to buy next" advisor on the Calc tab: ranks grow tables, upgrades, benches and the chem lab by how fast they pay back, and warns when something won\'t pay back before the wipe.',
     'Stream widget for OBS: turn it on in settings, copy the link into an OBS Browser source, and your wipe clock, city timer and next timer show on stream.'

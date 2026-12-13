@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+<title>Rob Run pin</title>
+<link rel="stylesheet" href="pin.css">
+</head>
+<body>
+<div id="card" class="card">
+  <div class="head">
+    <span class="title" id="title"></span>
+    <button id="x" type="button" title="Unpin" aria-label="Unpin">
+      <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>
+    </button>
+  </div>
+  <div class="body" id="body">
+    <p class="big" id="big"></p>
+    <div class="bar" id="bar" hidden><i id="fill"></i></div>
+    <p class="sub" id="sub"></p>
+    <p class="text" id="text"></p>
+    <div id="secs"></div>
+  </div>
+</div>
+<script src="pin.js"></script>
+</body>
+</html>

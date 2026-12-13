@@ -11,12 +11,14 @@
 <link rel="stylesheet" href="more.css">
 <link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="advisor.css">
+<link rel="stylesheet" href="search.css">
 </head>
 <body>
 <header class="bar">
   <span class="hash" aria-hidden="true">#</span>
   <span class="logo">ROB RUN</span>
   <span class="mini"><span id="mday">Set server time</span> <span id="mleft" class="r"></span><span id="mcity"></span></span>
+  <span id="dashctl" class="dashctl" hidden><button id="dashnext" type="button">Next screen</button><button id="dashexit" type="button" class="lime">Exit dashboard</button></span>
   <span class="btns">
     <button id="compbtn" class="ic" type="button" title="Compact mode (Ctrl+Shift+C)" aria-label="Compact mode" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 4h16v2H4zm0 7h16v2H4zm0 7h10v2H4z"/></svg>
@@ -97,6 +99,8 @@
       <button type="button" data-snap="bl" title="Bottom left">↙</button>
       <button type="button" data-snap="br" title="Bottom right">↘</button>
     </div>
+    <div class="btnrow"><button id="dashbtn" type="button">Dashboard on a second screen</button></div>
+    <p class="fine">Fills your other screen with the checklist, timers and a third tab side by side. Pin buttons (the pin icon on timers, heists and the next step) put a single card in its own small window.</p>
     <span class="cap">Hotkeys</span>
     <dl id="keys" class="keys"></dl>
     <p id="keymsg" class="sub" hidden></p>
@@ -173,6 +177,7 @@
 <script src="advisor.js"></script>
 <script src="guide.js"></script>
 <script src="more.js"></script>
+<script src="search.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

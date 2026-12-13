@@ -5,7 +5,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const pickState = s => {
   const out = {};
-  for (const k of ['clickThrough', 'locked', 'compact']) if (s && k in s) out[k] = !!s[k];
+  for (const k of ['clickThrough', 'locked', 'compact', 'dash']) if (s && k in s) out[k] = !!s[k];
+  if (s && 'displays' in s) out.displays = Number(s.displays) || 1;
   return out;
 };
 
@@ -29,6 +30,14 @@ contextBridge.exposeInMainWorld('overlay', {
   widget: (on, port) => ipcRenderer.invoke('overlay:widget', !!on, Number.isInteger(port) ? port : undefined),
   widgetStatus: () => ipcRenderer.invoke('overlay:widgetStatus'),
   widgetState: s => ipcRenderer.send('overlay:widgetState', s),
+  blur: () => ipcRenderer.send('overlay:blur'),
+  pinOpen: (key, title) => ipcRenderer.send('overlay:pinOpen', String(key), String(title || '')),
+  pinClose: key => ipcRenderer.send('overlay:pinClose', String(key)),
+  pinData: (key, card) => ipcRenderer.send('overlay:pinData', String(key), card),
+  pinList: () => ipcRenderer.invoke('overlay:pinList'),
+  onPins: fn => { ipcRenderer.on('overlay:pins', (_e, keys) => fn(Array.isArray(keys) ? keys.map(String) : [])); },
+  setDash: on => ipcRenderer.send('overlay:dash', !!on),
+  dashNext: () => ipcRenderer.send('overlay:dashNext'),
   logWatch: on => ipcRenderer.invoke('overlay:logWatch', !!on),
   logStatus: () => ipcRenderer.invoke('overlay:logStatus'),
   onLog: fn => { ipcRenderer.on('overlay:log', (_e, ev) => fn(ev && typeof ev === 'object' ? { type: String(ev.type), at: Number(ev.at) } : null)); },

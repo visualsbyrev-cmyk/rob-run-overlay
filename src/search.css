@@ -1,0 +1,66 @@
+/* Quick search (search.js): Ctrl+K palette over the top of the window. Every class starts with sr-. */
+
+/* header button (an .ic like its neighbours); the compact strip at its narrowest has no room for it */
+.sr-btn svg{display:block}
+@media (max-width:300px){body.compact .sr-btn{display:none}}
+
+/* dimmed window with the panel at the top */
+.sr-back{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;padding:6px;background:rgba(10,10,12,.58);-webkit-app-region:no-drag}
+.sr-back[hidden]{display:none}
+.sr-panel{display:flex;flex-direction:column;min-height:0;max-height:100%;background:rgba(20,20,22,.98);border:1px solid rgba(255,255,255,.14);
+  border-top:3px solid var(--red);border-radius:5px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+
+.sr-top{flex:none;display:flex;align-items:center;gap:8px;padding:8px 8px 7px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sr-ico{flex:none;display:grid;place-items:center;color:var(--lime)}
+.sr-ico svg{display:block}
+.sr-in{flex:1;min-height:32px;font-size:14.5px}
+.sr-in:focus{outline:none;border-color:var(--lime)}
+.sr-esc{flex:none;margin:0}
+
+.sr-list{flex:1 1 auto;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:4px 4px 6px}
+.sr-list::-webkit-scrollbar{width:8px}
+.sr-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:4px}
+
+/* one result: kind chip | title (+ tick) / sub line with price chips */
+.sr-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:start;padding:6px 8px 7px 6px;
+  border-left:3px solid transparent;border-radius:4px;cursor:pointer}
+.sr-row[aria-selected=true]{background:color-mix(in srgb,var(--lime) 15%,transparent);border-left-color:var(--lime)}
+.sr-row[aria-selected=true] .sr-t{color:var(--lime)}
+.sr-t{grid-column:2;font:600 14px/1.25 var(--body);overflow-wrap:anywhere}
+.sr-s{grid-column:2/-1;color:var(--mut);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.sr-m{font-size:11.5px;padding:2px 4px;margin-left:5px;vertical-align:1px}
+
+/* kind chips: condensed italic caps */
+.sr-k{grid-row:1/3;grid-column:1;min-width:50px;margin-top:1px;text-align:center;font:700 italic 11.5px/1 var(--cond);text-transform:uppercase;letter-spacing:.05em;padding:4px 5px}
+.sr-k-price{background:var(--paper);color:#1d1c1a}
+.sr-k-key{background:var(--orange);color:#1b1a18}
+.sr-k-car,.sr-k-part{background:var(--blue);color:#fff}
+.sr-k-heist{background:var(--red);color:#fff}
+.sr-k-timer{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--blue)}
+.sr-k-step,.sr-k-tool,.sr-k-setting{background:rgba(255,255,255,.13);color:var(--ink)}
+
+/* checklist tick state, like the wipe checklist's boxes */
+.sr-tk{grid-column:3;grid-row:1;width:16px;height:16px;margin-top:1px;border:2px solid rgba(255,255,255,.6);border-radius:3px;display:grid;place-content:center}
+.sr-tk.sr-on{background:var(--lime);border-color:var(--lime)}
+.sr-tk.sr-on::before{content:"";width:7px;height:4px;border-left:2px solid var(--limeink);border-bottom:2px solid var(--limeink);transform:translateY(-1px) rotate(-45deg)}
+
+.sr-empty{padding:14px 10px;color:var(--mut);font-size:13px}
+.sr-foot{flex:none;display:flex;justify-content:space-between;gap:8px;padding:6px 10px 7px;border-top:1px solid rgba(255,255,255,.08)}
+.sr-foot .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-n{flex:none}
+
+/* the result you opened, briefly */
+.sr-flash{outline:2px solid var(--lime);outline-offset:2px;animation:sr-flash 1.8s ease-out forwards}
+@keyframes sr-flash{
+  0%,55%{outline-color:var(--lime);box-shadow:0 0 0 5px color-mix(in srgb,var(--lime) 28%,transparent)}
+  100%{outline-color:transparent;box-shadow:0 0 0 0 transparent}
+}
+@media (prefers-reduced-motion:reduce){.sr-flash{animation:none}}
+
+/* narrow window */
+@media (max-width:330px){
+  .sr-back{padding:4px}
+  .sr-row{gap:3px 6px;padding:6px 6px 7px 4px}
+  .sr-k{min-width:44px;font-size:11px;padding:4px 3px}
+  .sr-foot .cap:first-child{font-size:11px;letter-spacing:.05em}
+}

@@ -267,4 +267,37 @@ body.cb .hbar i{background:var(--blue)}
 /* six tabs fit at 300px */
 .tabs button{font-size:13px;letter-spacing:.03em}
 
+/* ---- 0.6.0: pin buttons ---- */
+.pinbtn{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;min-height:0;padding:0;border:1px solid rgba(255,255,255,.18);border-radius:4px;
+  background:transparent;color:var(--mut);cursor:pointer}
+.pinbtn:hover{border-color:rgba(255,255,255,.5);color:var(--ink)}
+.pinbtn[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--limeink)}
+.tbtns .pinbtn{align-self:flex-end;min-width:0;width:30px;height:30px}
+.gd-chips .pinbtn{width:22px;height:22px;margin-left:auto}
+.tools .pinbtn{width:30px;height:30px;margin-left:auto}
+
+/* ---- 0.6.0: second-monitor dashboard (body.dash): checklist | timers | chosen tab ---- */
+.dashctl{display:flex;gap:6px;-webkit-app-region:no-drag}
+.dashctl[hidden]{display:none}
+.dashctl button{min-height:28px}
+body.dash .bar{padding-left:18px}
+body.dash .logo{font-size:24px}
+body.dash .mini{font-size:18px}
+body.dash #mcity:not(:empty){margin-left:16px}
+body.dash #compbtn{display:none}
+body.dash .tabs{padding-left:calc(100% * 2 / 3 + 6px)} /* the tab buttons sit over the third column */
+body.dash .tabs [data-tab=wipe],body.dash .tabs [data-tab=timers]{display:none}
+body.dash main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:18px;
+  overflow:hidden;padding:14px 18px 0}
+body.dash main > .tab{grid-row:1;min-height:0;overflow-y:auto;padding:0 6px 16px 0}
+body.dash main > .tab::-webkit-scrollbar{width:8px}
+body.dash main > .tab::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:4px}
+body.dash #tab-wipe{display:block;grid-column:1}
+body.dash #tab-timers{display:block;grid-column:2}
+body.dash main > .tab:not(#tab-wipe):not(#tab-timers){grid-column:3}
+/* settings and what's new float over the dashboard instead of taking a column */
+body.dash #settings,body.dash #whatsnew{position:fixed;z-index:5;top:96px;right:24px;width:min(460px,calc(100vw - 48px));box-sizing:border-box;
+  max-height:calc(100vh - 120px);overflow-y:auto;overflow-x:hidden;background:#1b1b1d;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 40px rgba(0,0,0,.7)}
+body.dash #whatsnew{right:auto;left:24px}
+
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}

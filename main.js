@@ -27,7 +27,9 @@ const DEFAULT_KEYS = {
   freezer: '',
   bench: '',
   next: '',
-  tab: ''
+  tab: '',
+  search: '',
+  dash: ''
 };
 let KEYS = { ...DEFAULT_KEYS };
 const registered = {};
@@ -53,7 +55,7 @@ const clampOpacity = v => (Number.isFinite(v) ? Math.min(1, Math.max(0.35, v)) :
 function saveBoundsSoon() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    if (!win || win.isDestroyed()) return;
+    if (!win || win.isDestroyed() || cfg.dash) return; // the dashboard's full-screen size is never saved as the overlay's
     if (cfg.compact) cfg.cbounds = win.getBounds(); else cfg.bounds = win.getBounds();
     writeCfg();
   }, 400);
@@ -83,6 +85,7 @@ function setClickThrough(on) {
   if (!win) return;
   clickThrough = !!on;
   win.setIgnoreMouseEvents(clickThrough, { forward: true });
+  eachPin(p => p.setIgnoreMouseEvents(clickThrough, { forward: true })); // pins follow the overlay
   send('overlay:state', { clickThrough });
 }
 
@@ -90,12 +93,14 @@ function setLocked(on) {
   cfg.locked = !!on;
   writeCfg();
   if (win) { win.setMovable(!cfg.locked); win.setResizable(!cfg.locked); }
+  eachPin(p => { p.setMovable(!cfg.locked); p.setResizable(!cfg.locked); });
   send('overlay:state', { locked: cfg.locked });
 }
 
 function setCompact(on) {
   on = !!on;
   if (!win || on === !!cfg.compact) { send('overlay:state', { compact: !!cfg.compact }); return; }
+  if (on && cfg.dash) setDash(false); // compact and the dashboard don't mix
   if (on) {
     cfg.bounds = win.getBounds();
     cfg.compact = true;
@@ -125,8 +130,45 @@ function snap(corner) {
 function showOverlay() {
   if (!win) return;
   if (!win.isVisible()) win.showInactive(); // never steals focus from the game
-  win.setAlwaysOnTop(true, 'screen-saver');
+  if (!cfg.dash) win.setAlwaysOnTop(true, 'screen-saver');
 }
+
+// ---- second-monitor dashboard: the overlay fills a whole screen and shows everything at once ----
+// Not always on top while it's on, so a dashboard on the game's own screen can be Alt+Tabbed away.
+function dashDisplay(next) {
+  const ds = screen.getAllDisplays();
+  const cur = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+  if (next) { const i = ds.findIndex(d => d.id === cur.id); return ds[(i + 1) % ds.length]; }
+  const saved = ds.find(d => d.id === cfg.dashDisplay);
+  if (saved) return saved;
+  const prim = screen.getPrimaryDisplay();
+  return ds.find(d => d.id !== prim.id) || prim; // games usually run on the main screen
+}
+function setDash(on, display) {
+  if (!win) return;
+  on = !!on;
+  if (on) {
+    if (cfg.compact) setCompact(false);
+    if (!cfg.dash) cfg.bounds = win.getBounds(); // where to go back to
+    const d = display || dashDisplay(false);
+    cfg.dash = true;
+    cfg.dashDisplay = d.id;
+    if (clickThrough) setClickThrough(false);
+    win.setAlwaysOnTop(false);
+    win.setOpacity(1);
+    win.setBounds(d.workArea);
+    if (!win.isVisible()) win.showInactive();
+  } else if (cfg.dash) {
+    cfg.dash = false;
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.setOpacity(clampOpacity(cfg.opacity));
+    win.setBounds(onScreen(cfg.bounds) ? cfg.bounds : fullDefault());
+  }
+  writeCfg();
+  send('overlay:state', { dash: !!cfg.dash, displays: screen.getAllDisplays().length });
+}
+ipcMain.on('overlay:dash', (_e, on) => setDash(on));
+ipcMain.on('overlay:dashNext', () => { if (cfg.dash) setDash(true, dashDisplay(true)); });
 
 function toggleVisible() {
   if (!win) return;
@@ -153,6 +195,7 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
       autoplayPolicy: 'no-user-gesture-required',
+      backgroundThrottling: false, // keeps pins and the stream widget ticking while the overlay is hidden
       devTools: !app.isPackaged
     }
   });
@@ -162,7 +205,8 @@ function createWindow() {
 
   win.on('moved', saveBoundsSoon);
   win.on('resized', saveBoundsSoon);
-  win.on('closed', () => { win = null; });
+  // closing the overlay closes its pins too (they come back next launch)
+  win.on('closed', () => { win = null; quitting = true; eachPin(p => p.close()); });
   win.webContents.on('did-finish-load', () => { if (win) win.webContents.setZoomFactor(clampZoom(cfg.zoom)); });
 
   // The overlay never navigates or opens other windows; https links open in the browser.
@@ -188,7 +232,10 @@ const ACTIONS = {
   freezer: toRenderer('freezer'),
   bench: toRenderer('bench'),
   next: toRenderer('next'),
-  tab: () => { showOverlay(); send('overlay:hotkey', 'tab'); }
+  tab: () => { showOverlay(); send('overlay:hotkey', 'tab'); },
+  // search takes focus on purpose: you're about to type. Esc in the search box hands focus back.
+  search: () => { if (!win) return; if (clickThrough) setClickThrough(false); showOverlay(); win.focus(); send('overlay:hotkey', 'search'); },
+  dash: () => setDash(!cfg.dash)
 };
 function registerKeys() {
   globalShortcut.unregisterAll();
@@ -326,6 +373,7 @@ ipcMain.on('overlay:zoom', (_e, v) => {
   cfg.zoom = clampZoom(Number(v));
   writeCfg();
   if (win) win.webContents.setZoomFactor(cfg.zoom);
+  eachPin(p => p.webContents.setZoomFactor(cfg.zoom));
 });
 
 // ---- optional game-log reader (off unless the player turns it on) ----
@@ -470,14 +518,136 @@ ipcMain.on('overlay:widgetState', (_e, s) => {
   for (const c of wdg.clients) { try { c.write(msg); } catch { wdg.clients.delete(c); } }
 });
 
+// ---- pinned cards: small always-on-top windows showing one card each ----
+// The overlay window decides what each pin shows and sends it here; pins only display it.
+const pins = new Map(); // key -> BrowserWindow
+const pinCards = new Map(); // key -> last card, for a pin that (re)loads
+const PIN_KEY = /^[a-z]{2,12}(:[a-z0-9-]{1,40})?$/;
+const PIN_SIZE = { timer: [250, 112], heist: [330, 400], advisor: [300, 124], 'advisor:plan': [330, 300], next: [300, 104] };
+let quitting = false;
+let pinSaveTimer = null;
+const pinErrors = []; // self-test only
+const pinList = () => [...pins.keys()];
+const sendPins = () => send('overlay:pins', pinList());
+function savePins() {
+  if (quitting) return; // closing the app keeps the pins for next time
+  cfg.pins = {};
+  for (const [k, p] of pins) if (!p.isDestroyed()) cfg.pins[k] = { title: p.rrTitle, bounds: p.getBounds() };
+  writeCfg();
+}
+const savePinsSoon = () => { clearTimeout(pinSaveTimer); pinSaveTimer = setTimeout(savePins, 400); };
+function pinStart(key) {
+  const kind = key.split(':')[0];
+  const [w, h] = PIN_SIZE[key] || PIN_SIZE[kind] || [280, 120];
+  const m = win ? win.getBounds() : fullDefault();
+  const wa = screen.getDisplayMatching(m).workArea;
+  const n = pins.size;
+  // left of the overlay if there's room, else right of it; stacked down for each new pin
+  let x = m.x - w - 12;
+  if (x < wa.x) x = Math.min(m.x + m.width + 12, wa.x + wa.width - w);
+  const y = Math.min(m.y + n * (h + 10), wa.y + wa.height - h);
+  return { x: Math.round(x), y: Math.round(Math.max(wa.y, y)), width: w, height: h };
+}
+const cleanCard = c => {
+  const o = c && typeof c === 'object' ? c : {};
+  const str = (v, n) => (v == null ? '' : cleanStr(v, n));
+  const num = v => (Number.isFinite(Number(v)) ? Number(v) : null);
+  const secs = Array.isArray(o.sections) ? o.sections.slice(0, 6).map(s => ({
+    cap: str(s && s.cap, 40),
+    ordered: !!(s && s.ordered),
+    items: Array.isArray(s && s.items) ? s.items.slice(0, 14).map(x => str(x, 220)) : []
+  })) : [];
+  return {
+    title: str(o.title, 60), big: str(o.big, 60), sub: str(o.sub, 160), text: str(o.text, 300), idle: str(o.idle, 60),
+    cls: /^(warn|danger|lime)$/.test(o.cls) ? o.cls : '',
+    end: num(o.end), dur: num(o.dur),
+    warnAt: Array.isArray(o.warnAt) ? o.warnAt.slice(0, 2).map(Number).filter(Number.isFinite) : [],
+    sections: secs
+  };
+};
+function openPin(key, title, bounds) {
+  key = String(key); title = cleanStr(title, 60);
+  if (!PIN_KEY.test(key) || !win) return false;
+  const have = pins.get(key);
+  if (have && !have.isDestroyed()) { have.showInactive(); return true; }
+  if (pins.size >= 12) return false;
+  const p = new BrowserWindow({
+    ...(onScreen(bounds) ? bounds : pinStart(key)),
+    minWidth: 170, minHeight: 64,
+    frame: false,
+    resizable: !cfg.locked,
+    movable: !cfg.locked,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    backgroundColor: '#161618',
+    title: 'Rob Run pin',
+    webPreferences: {
+      preload: path.join(__dirname, 'pin-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      devTools: !app.isPackaged
+    }
+  });
+  p.rrTitle = title;
+  p.setAlwaysOnTop(true, 'screen-saver');
+  p.setOpacity(clampOpacity(cfg.opacity));
+  if (clickThrough) p.setIgnoreMouseEvents(true, { forward: true });
+  p.loadFile(path.join(__dirname, 'src', 'pin', 'pin.html'), { query: { title } });
+  p.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  p.webContents.on('will-navigate', e => e.preventDefault());
+  p.webContents.on('did-finish-load', () => {
+    if (p.isDestroyed()) return;
+    p.webContents.setZoomFactor(clampZoom(cfg.zoom));
+    if (pinCards.has(key)) p.webContents.send('pin:card', pinCards.get(key));
+    sendPins(); // the overlay window then sends this pin a fresh card
+  });
+  if (SMOKE) {
+    p.webContents.setAudioMuted(true);
+    p.webContents.on('console-message', e => { if (e.level === 'error') pinErrors.push('pin: ' + e.message); });
+    p.webContents.on('preload-error', (_e, _p, err) => pinErrors.push('pin preload: ' + (err && err.message)));
+  }
+  p.on('moved', savePinsSoon);
+  p.on('resized', savePinsSoon);
+  p.on('closed', () => { pins.delete(key); pinCards.delete(key); savePins(); sendPins(); });
+  if (!SMOKE) p.once('ready-to-show', () => { if (!p.isDestroyed()) p.showInactive(); }); // never steals focus
+  pins.set(key, p);
+  savePins();
+  sendPins();
+  return true;
+}
+function closePin(key) {
+  const p = pins.get(String(key));
+  if (p && !p.isDestroyed()) p.close();
+}
+const eachPin = fn => { for (const p of pins.values()) if (!p.isDestroyed()) fn(p); };
+const fromMain = e => !!win && e.sender === win.webContents;
+ipcMain.on('overlay:pinOpen', (e, key, title) => { if (fromMain(e)) openPin(key, title); });
+ipcMain.on('overlay:pinClose', (e, key) => { if (fromMain(e)) closePin(key); });
+ipcMain.handle('overlay:pinList', () => pinList());
+ipcMain.on('overlay:pinData', (e, key, card) => {
+  if (!fromMain(e)) return;
+  const p = pins.get(String(key));
+  if (!p || p.isDestroyed()) return;
+  const c = cleanCard(card);
+  pinCards.set(String(key), c);
+  p.webContents.send('pin:card', c);
+});
+// a pin's own ✕ button
+ipcMain.on('pin:close', e => { const p = BrowserWindow.fromWebContents(e.sender); if (p && [...pins.values()].includes(p)) p.close(); });
+
 // ---- window controls ----
+ipcMain.on('overlay:blur', () => { if (win && win.isFocused()) win.blur(); });
 ipcMain.on('overlay:hide', () => { if (win) win.hide(); });
 ipcMain.on('overlay:show', showOverlay);
 ipcMain.on('overlay:quit', () => app.quit());
 ipcMain.on('overlay:opacity', (_e, v) => {
   const o = clampOpacity(Number(v));
   cfg.opacity = o;
-  if (win) win.setOpacity(o);
+  if (win && !cfg.dash) win.setOpacity(o); // the dashboard stays fully opaque
+  eachPin(p => p.setOpacity(o));
   writeCfg();
 });
 ipcMain.on('overlay:clickthrough', (_e, on) => setClickThrough(on));
@@ -491,6 +661,8 @@ ipcMain.handle('overlay:info', () => ({
   clickThrough,
   locked: !!cfg.locked,
   compact: !!cfg.compact,
+  dash: !!cfg.dash,
+  displays: screen.getAllDisplays().length,
   zoom: clampZoom(cfg.zoom),
   version: app.getVersion(),
   portable: PORTABLE,
@@ -528,6 +700,11 @@ function smoke() {
           // without focus or a taskbar button, so it paints but nobody sees it.
           win.setSkipTaskbar(true);
           win.setPosition(-32000, -32000);
+          // --shot-dash: a picture of the dashboard layout at 1600×900, still off-screen
+          if (process.argv.includes('--shot-dash')) {
+            win.setBounds({ x: -32000, y: -32000, width: 1600, height: 900 });
+            send('overlay:state', { dash: true, displays: 2 });
+          }
           win.showInactive();
           await wc.executeJavaScript(`(() => {
             const d = new Date(Date.now() - 26 * 36e5), p = n => String(n).padStart(2, '0');
@@ -554,8 +731,25 @@ function smoke() {
           const img = await wc.capturePage();
           fs.writeFileSync(shot, img.toPNG());
           page.after = await wc.executeJavaScript('window.__rr.report()');
+          // --shot-pin=<file.png>: also a picture of the first pinned card (open one in --shot-js)
+          const pinShot = argVal('--shot-pin');
+          if (pinShot) {
+            const p = [...pins.values()][0];
+            if (!p) errors.push('shot-pin: no pin is open');
+            else {
+              p.setSkipTaskbar(true);
+              p.setPosition(-31000, -32000);
+              p.showInactive();
+              await new Promise(r => setTimeout(r, 1000));
+              p.webContents.invalidate();
+              await new Promise(r => setTimeout(r, 300));
+              fs.writeFileSync(pinShot, (await p.webContents.capturePage()).toPNG());
+              page.pins = { open: pinList(), card: pinCards.get(pinList()[0]) || null };
+            }
+          }
         } catch (err) { errors.push('shot: ' + err.message); }
       }
+      errors.push(...pinErrors);
       const out = { ok: !!page && errors.length === 0, page, errors, hotkeys: registered };
       process.stdout.write('SMOKE ' + JSON.stringify(out) + '\n');
       // --smoke-hold=<ms>: stay alive a while (e.g. to test the stream widget from outside)
@@ -565,6 +759,7 @@ function smoke() {
   });
 }
 
+app.on('before-quit', () => { quitting = true; });
 app.on('will-quit', () => { globalShortcut.unregisterAll(); widgetStop(); });
 app.on('window-all-closed', () => app.quit());
 
@@ -581,9 +776,19 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
     if (cfg.keys && typeof cfg.keys === 'object') {
       for (const n of Object.keys(DEFAULT_KEYS)) if (typeof cfg.keys[n] === 'string') KEYS[n] = cfg.keys[n];
     }
+    const dashWasOn = !!cfg.dash;
+    cfg.dash = false; // open as the normal overlay first, then go back to the dashboard
     createWindow();
     registerKeys();
+    if (dashWasOn && !SMOKE) setDash(true);
+    // a screen unplugged under the dashboard: move it to one that's still there
+    screen.on('display-removed', () => { if (cfg.dash) setDash(true, dashDisplay(false)); });
+    screen.on('display-added', () => send('overlay:state', { displays: screen.getAllDisplays().length }));
     if (!SMOKE && cfg.widget && cfg.widget.on) widgetStart(cfg.widget.port);
+    if (!SMOKE && cfg.pins && typeof cfg.pins === 'object') { // reopen last session's pins where they were
+      const saved = { ...cfg.pins };
+      for (const k of Object.keys(saved)) openPin(k, saved[k] && saved[k].title, saved[k] && saved[k].bounds);
+    }
     if (SMOKE) smoke();
     else if (UPD_ON && app.isPackaged) setTimeout(() => { checkUpdate(); }, 8000);
   });

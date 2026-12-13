@@ -12,6 +12,8 @@
 
 /* best pick */
 .ad-best{margin:10px 0 0;padding:8px 10px 9px 11px;border-left:4px solid var(--lime);border-radius:0 4px 4px 0;background:rgba(255,255,255,.045)}
+.ad-bh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
+.ad-bh .pinbtn,.ad-phd .pinbtn{flex:none;margin-left:auto}
 .ad-best .big{margin:4px 0 4px;font-size:24px;overflow-wrap:anywhere}
 .ad-bs{margin:0;font:700 italic 15px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
 .ad-bx{margin:4px 0 0;font-size:12px;line-height:1.35;color:var(--mut)}
@@ -73,6 +75,27 @@
 .ad-row.ad-poor .chip,.ad-row.ad-lock .chip{background:rgba(255,255,255,.13);color:var(--mut)}
 .ad-row.ad-poor .ad-net{color:var(--mut)}
 .ad-asm{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.09);line-height:1.38}
+
+/* whole-wipe plan */
+.ad-phd{margin:16px 0 8px;flex-wrap:nowrap}
+.ad-pmsg{margin:0 0 8px;font:700 italic 14px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.02em;color:var(--orange)}
+.ad-plh,.ad-prw{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:3px 8px;align-items:baseline}
+.ad-plh{padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,.09)}
+.ad-plh .cap:last-child{text-align:right}
+.ad-pl{list-style:none;margin:0;padding:0}
+.ad-prw{padding:6px 0;border-top:1px solid rgba(255,255,255,.07)}
+.ad-prw:first-child{border-top:0}
+.ad-pwh{font:700 italic 13px/1.15 var(--cond);text-transform:uppercase;letter-spacing:.02em;color:var(--lime);font-variant-numeric:tabular-nums}
+.ad-pnm{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px}
+.ad-pnm b{font:600 13px/1.25 var(--body);overflow-wrap:break-word}
+.ad-pnm .chip{font-size:11.5px;padding:2px 5px}
+.ad-phr{font:800 italic 15px/1 var(--cond);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.ad-pnone{padding:6px 0 2px;font:700 italic 14px/1.25 var(--cond);text-transform:uppercase;letter-spacing:.02em;color:var(--orange)}
+.ad-pe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.09)}
+.ad-pec{display:flex;flex-direction:column;gap:4px}
+.ad-pec b{font:800 italic 19px/1 var(--cond);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ad-pec b.ad-lm{color:var(--lime)}
+.ad-pa{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.09);line-height:1.38}
 
 @media (max-width:330px){
   .ad-head .pw{display:none}

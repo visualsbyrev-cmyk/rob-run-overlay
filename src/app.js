@@ -164,9 +164,10 @@
     const m = $('#mcity');
     m.textContent = c.text ? `City ${c.text}` : '';
     m.className = c.cls;
-    // the header is narrow: while the city timer runs it shows only that
-    $('#mday').hidden = !!c.text;
-    $('#mleft').hidden = !!c.text;
+    // the header is narrow: while the city timer runs it shows only that (the dashboard has room for both)
+    const narrow = !document.body.classList.contains('dash');
+    $('#mday').hidden = narrow && !!c.text;
+    $('#mleft').hidden = narrow && !!c.text;
     if (!document.body.classList.contains('compact')) return;
     $('#cwipe').textContent = W.short;
     const cc = $('#ccity');
@@ -333,6 +334,35 @@
   else showWidgetUi(null);
   RR.report.widget = () => ({ on: wdgOn, state: wdgOn ? widgetState() : null });
 
+  // ---- pinned cards for timers and the next step (core.js opens and feeds them) ----
+  RR.pins.provide('timer', key => {
+    const id = key.slice('timer:'.length), t = RR.timers.get(id);
+    const warnAt = id === 'city' ? [5 * 60 * 1000, 60 * 1000] : [];
+    if (!t) return { title: '', idle: 'Not running', sub: id === 'city' ? 'Start it when you load into Looty Bay' : '' };
+    return { title: t.label, end: t.end, dur: t.dur, warnAt };
+  });
+  RR.pins.provide('next', () => ({ title: 'Next step', text: nextStep(), cls: 'lime' }));
+  $('#tab-wipe .tools').insertAdjacentHTML('beforeend', RR.pins.button('next', 'the next step'));
+
+  // ---- second-monitor dashboard: the main process sizes the window; this lays out three columns ----
+  let dash = false, displays = 1;
+  function applyDash(on) {
+    dash = !!on;
+    document.body.classList.toggle('dash', dash);
+    $('#dashctl').hidden = !dash;
+    $('#dashnext').hidden = displays < 2;
+    $('#dashbtn').textContent = dash ? 'Exit the dashboard' : 'Dashboard on a second screen';
+    // wipe and timers are always on screen in the dashboard; the third column shows the chosen tab
+    if (dash && (RR.tabs.current === 'wipe' || RR.tabs.current === 'timers')) RR.tabs.show('calc');
+    header();
+    RR.emit('dash', dash);
+  }
+  RR.on('tab', n => { if (dash && (n === 'wipe' || n === 'timers')) RR.tabs.show('calc'); });
+  $('#dashbtn').addEventListener('click', () => { if (api && api.setDash) api.setDash(!dash); });
+  $('#dashexit').addEventListener('click', () => { if (api && api.setDash) api.setDash(false); });
+  $('#dashnext').addEventListener('click', () => { if (api && api.dashNext) api.dashNext(); });
+  RR.report.dash = () => ({ on: dash, displays, columns: dash ? $$('#main > .tab').filter(s => getComputedStyle(s).display !== 'none').map(s => s.id) : [] });
+
   // what's new after an update
   const WN = window.RR_WHATSNEW || [];
   const cmpV = (a, b) => { const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
@@ -390,6 +420,8 @@
       $('#lockbtn').textContent = locked ? 'Unlock position' : 'Lock position';
     }
     if ('compact' in s && !!s.compact !== compact) setCompact(!!s.compact, true);
+    if ('displays' in s) { displays = s.displays; $('#dashnext').hidden = displays < 2; }
+    if ('dash' in s && !!s.dash !== dash) applyDash(s.dash);
   };
   $('#ctbtn').addEventListener('click', () => { if (api) api.setClickThrough(!clickThrough); });
   $('#lockbtn').addEventListener('click', () => { if (api && api.setLocked) api.setLocked(!locked); });
@@ -406,7 +438,9 @@
     freezer: 'Start the freezer timer',
     bench: 'Start the workshop timers',
     next: 'Tick the next checklist step',
-    tab: 'Show the overlay and go to the next tab'
+    tab: 'Show the overlay and go to the next tab',
+    search: 'Search (prices, cars, keys, heists, steps)',
+    dash: 'Second-monitor dashboard on or off'
   };
   let keyState = { keys: {}, registered: {} }, recording = null;
   const pretty = combo => String(combo || '').replace('CommandOrControl', 'Ctrl').split('+').filter(Boolean);
@@ -502,13 +536,17 @@
         const order = $$('#tabs [data-tab]').map(b => b.dataset.tab);
         RR.tabs.show(order[(order.indexOf(RR.tabs.current) + 1) % order.length]);
       }
+      if (name === 'search') {
+        if (compact) setCompact(false);
+        RR.emit('search:open', { via: 'hotkey' });
+      }
       RR.emit('hotkey', name);
     });
     api.onState(showWin);
     if (api.onUpdate) api.onUpdate(showUpdate);
     api.info().then(info => {
       showOpacity(Math.round((info.opacity || 0.94) * 100));
-      showWin({ clickThrough: info.clickThrough, locked: info.locked, compact: info.compact });
+      showWin({ clickThrough: info.clickThrough, locked: info.locked, compact: info.compact, displays: info.displays || 1, dash: info.dash });
       keyState = { keys: info.keys || {}, registered: info.registered || {} };
       renderKeys();
       $('#ver').textContent = 'v' + (info.version || '');

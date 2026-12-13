@@ -188,14 +188,15 @@
   const lab = (title, hint) => `<div class="tm-h"><span class="lab"><span class="pn">${title}</span></span>${hint ? `<span class="pw">${hint}</span>` : ''}</div>`;
   const setBox = (key, title, body) => `<details class="tm-set" data-set="${key}"${OPEN.has(key) ? ' open' : ''}><summary>${title}</summary><div class="tm-setb">${body}</div></details>`;
   const field = (key, label, val, aria) => `<label class="tm-f">${label ? `<span class="tm-fl">${label}</span>` : ''}<input type="number" min="1" max="600" step="any" inputmode="decimal" data-in="${key}" value="${esc(val)}"${aria ? ` aria-label="${aria}"` : ''}><span class="cap">min</span></label>`;
-  const head = (title, p, del) => `<div class="tm-head"><span class="sect">${title}</span><span class="chip dim" data-r="${p}chip">IDLE</span>${del ? `<button type="button" class="tm-x" data-act="${del}">Remove</button>` : ''}</div>`;
+  // pin: the timer id this card runs (its pinned window counts it down)
+  const head = (title, p, del, pin) => `<div class="tm-head"><span class="sect">${title}</span><span class="chip dim" data-r="${p}chip">IDLE</span>${del ? `<button type="button" class="tm-x" data-act="${del}">Remove</button>` : ''}${pin ? RR.pins.button('timer:' + pin, title) : ''}</div>`;
   const readout = p => `<div class="tm-row"><span class="tm-num" data-r="${p}num"></span><span class="tm-side"><span class="cap" data-r="${p}a"></span><span class="sub" data-r="${p}b"></span></span></div><div class="hbar"><i data-r="${p}bar"></i></div>`;
   const btns = (go, stop, n, goText) => `<div class="btnrow"><button type="button" class="lime" data-act="${go}" data-n="${n}">${goText}</button><button type="button" data-act="${stop}" data-n="${n}">Reset</button></div>`;
   const toggle = (act, n, k, on, name, small, title, extra = '') => `<button type="button" class="tm-tg${extra}" data-act="${act}" data-n="${n}" data-k="${k}" aria-pressed="${on}" title="${title}"><b>${name}</b><small>${small}</small></button>`;
 
   const cityHTML = () => `<div class="plate timer" id="tm-city" data-r="city">
       <div class="tl"><span class="cap">Time left in the city</span><span class="tbig" id="tleft" data-r="cnum">40:00</span></div>
-      <div class="tbtns"><button type="button" id="tstart" class="lime" data-act="citygo" data-r="cgo">Start</button><button type="button" id="treset" data-act="citystop">Reset</button></div>
+      <div class="tbtns"><button type="button" id="tstart" class="lime" data-act="citygo" data-r="cgo">Start</button><button type="button" id="treset" data-act="citystop">Reset</button>${RR.pins.button('timer:city', 'City timer')}</div>
       <div class="hbar"><i id="tbar" data-r="cbar"></i></div>
       <div class="tm-cfoot"><p class="sub" id="tnote" data-r="cnote" aria-live="polite">${RR.prefs.autoLog ? CITY_NOTE.auto : CITY_NOTE.idle}</p><span class="chip tm-blue tm-auto" data-r="cauto" title="The opt-in game-log reader starts and stops this timer when you enter or leave Looty Bay"${RR.prefs.autoLog ? '' : ' hidden'}>Auto: game log</span></div>
     </div>`;
@@ -215,7 +216,7 @@
     </div>`;
   const growCard = i => {
     const r = G.rooms[i - 1], p = 'g' + i;
-    return `<div class="plate tm-card" data-r="${p}">${head('Grow room ' + i, p, i === 2 ? 'growdel' : '')}
+    return `<div class="plate tm-card" data-r="${p}">${head('Grow room ' + i, p, i === 2 ? 'growdel' : '', 'grow-' + i)}
       <div class="tm-tgs" role="group" aria-label="Room ${i} upgrades">${GROW_UP.map(u => toggle('tg', i, u.k, r[u.k], u.name, `+${u.pct}%${u.need ? ' · ' + u.need : ''}`, u.title)).join('')}</div>
       ${readout(p)}${btns('growgo', 'growstop', i, 'Harvested · start')}${farmHTML(i, r, p)}</div>`;
   };
@@ -231,20 +232,20 @@
   const reactorCard = i => {
     const p = 'r' + i, cur = C.reactors[i - 1].tier;
     const opts = Object.keys(TIERS).map(k => `<option value="${k}"${Number(k) === cur ? ' selected' : ''}>${TIERS[k].name} · ${TIERS[k].cycles} trays × ${dur(TIERS[k].sec * 1000)}</option>`).join('');
-    return `<div class="plate tm-card" data-r="${p}">${head('Reactor ' + i, p, i === 2 ? 'chemdel' : '')}
+    return `<div class="plate tm-card" data-r="${p}">${head('Reactor ' + i, p, i === 2 ? 'chemdel' : '', rid(i))}
       <label class="tm-f tm-tier"><span class="cap">Tier</span><select data-in="tier" data-n="${i}" aria-label="Reactor ${i} tier">${opts}</select></label>
       ${readout(p)}${btns('chemgo', 'chemstop', i, 'Start batch')}</div>`;
   };
   const chemHTML = () => [1, 2].filter(i => i === 1 || C.two).map(reactorCard).join('') +
     (C.two ? '' : '<button type="button" class="tm-add" data-act="chemadd">+ Add second reactor</button>') +
     '<p class="fine tm-note">Players report faster batches with a Laboratory neighbourhood bonus (Tier II about 48 min, Tier III about 36 min).</p>' +
-    `<div class="plate tm-card" data-r="fz">${head('Industrial freezer', 'fz')}${readout('fz')}
+    `<div class="plate tm-card" data-r="fz">${head('Industrial freezer', 'fz', '', 'freezer')}${readout('fz')}
       <div class="btnrow"><button type="button" class="lime" data-act="fzgo">Start</button><button type="button" data-act="fzstop">Reset</button>${field('fzmin', '', C.freezer, 'Freeze time in minutes')}</div>
       <p class="fine">45 min is a creator estimate; change it if yours differs.</p></div>`;
 
   const shopCard = i => {
     const p = 'w' + i;
-    return `<div class="plate tm-card" data-r="${p}">${head('Workshop ' + i, p, i === 2 ? 'shopdel' : '')}
+    return `<div class="plate tm-card" data-r="${p}">${head('Workshop ' + i, p, i === 2 ? 'shopdel' : '', 'workshop-' + i)}
       ${toggle('printer', i, 'printer', W.shops[i - 1].printer, 'Label printer', `+${PRINTER_PCT}% · L3 settlement`, 'Label printer: +25% repack speed, needs a Level 3 settlement', ' tm-wide')}
       ${readout(p)}${btns('shopgo', 'shopstop', i, 'Start benches')}</div>`;
   };

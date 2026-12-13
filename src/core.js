@@ -9,7 +9,8 @@
 //   RR.timers.*                     persistent countdowns with one-time "done" notification
 //   RR.report[name] = () => obj     extra data for `npm run smoke`
 //
-// Events: 'tab' (name) · 'hotkey' ('timer'|'compact'|'grow'|'reactor'|'freezer'|'bench'|'next'|'tab') · 'prefs' (prefs)
+// Events: 'tab' (name) · 'hotkey' ('timer'|'compact'|'grow'|'reactor'|'freezer'|'bench'|'next'|'tab'|'search'|'dash') · 'prefs' (prefs)
+//         'search:open' ({via: 'hotkey'|'keys'}) · 'pins' (open pin keys) · 'dash' (on)
 //         'timers' (id) · 'timer:done' ({id,label}) · 'wipe:new' ({at, opened, done, total}) · 'wipe:undo' ({at})
 //         'log' ({type: 'city:enter'|'city:leave'|'grow:use', at}) — only while the opt-in log reader is on
 // Voice:  RR.say(id) speaks window.RR_VOICE_LINES[id] (ElevenLabs clip if bundled, else the Windows voice).
@@ -150,6 +151,52 @@
     if (changed) saveT();
   }
 
+  // ---- pinned cards: small always-on-top windows (opened by the main process) that this window feeds ----
+  // A module registers a provider for its key prefix and puts RR.pins.button(key, what) in its markup:
+  //   RR.pins.provide('heist', key => ({ title, sub, sections: [{ cap, items: [...], ordered }] }))
+  // Card fields (all optional): title, big, sub, text, cls ('warn'|'danger'|'lime'),
+  //   end + dur (ms epoch / ms: the pin counts down by itself), warnAt [warnMs, dangerMs], idle (shown when no end),
+  //   sections [{ cap, items, ordered }]. Return null when there's nothing to show.
+  const PIN_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z"/></svg>';
+  const pinProv = {}, pinLast = {};
+  let pinKeys = [];
+  RR.pins = {
+    provide(prefix, fn) { pinProv[prefix] = fn; },
+    button: (key, what) => `<button type="button" class="pinbtn" data-pin="${RR.esc(key)}" data-pin-title="${RR.esc(what)}" aria-pressed="${pinKeys.includes(key)}" title="Pin ${RR.esc(what)} to the screen" aria-label="Pin ${RR.esc(what)} to the screen">${PIN_SVG}</button>`,
+    isOpen: key => pinKeys.includes(key),
+    open(key, title) { if (RR.api && RR.api.pinOpen) RR.api.pinOpen(String(key), String(title || '')); },
+    close(key) { if (RR.api && RR.api.pinClose) RR.api.pinClose(String(key)); },
+    toggle(key, title) { if (RR.pins.isOpen(key)) RR.pins.close(key); else RR.pins.open(key, title); },
+    card(key) {
+      const fn = pinProv[String(key).split(':')[0]];
+      try { return fn ? fn(String(key)) : null; } catch (e) { console.error('pin ' + key + ': ' + (e && e.stack || e)); return null; }
+    },
+    keys: () => pinKeys.slice()
+  };
+  function pushPins() {
+    if (!RR.api || !RR.api.pinData) return;
+    for (const k of pinKeys) {
+      const c = RR.pins.card(k) || { title: '', idle: 'Nothing to show' };
+      const s = JSON.stringify(c);
+      if (pinLast[k] === s) continue;
+      pinLast[k] = s;
+      RR.api.pinData(k, c);
+    }
+  }
+  function showPinState(keys) {
+    pinKeys = Array.isArray(keys) ? keys.map(String) : [];
+    for (const k of Object.keys(pinLast)) delete pinLast[k]; // a pin opened or reloaded: send everything again
+    RR.$$('[data-pin]').forEach(b => b.setAttribute('aria-pressed', String(pinKeys.includes(b.dataset.pin))));
+    pushPins();
+    RR.emit('pins', RR.pins.keys());
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-pin]');
+    if (!b) return;
+    e.preventDefault(); // a pin button inside <summary> must not open or close the card
+    RR.pins.toggle(b.dataset.pin, b.dataset.pinTitle);
+  });
+
   // ---- tabs ----
   RR.tabs = {
     current: null,
@@ -183,6 +230,8 @@
     RR.tabs.show(RR.store.get('tab', 'wipe'));
     checkTimers();
     runTicks();
-    setInterval(() => { checkTimers(); runTicks(); }, 500);
+    if (RR.api && RR.api.onPins) RR.api.onPins(showPinState);
+    if (RR.api && RR.api.pinList) RR.api.pinList().then(showPinState).catch(() => {});
+    setInterval(() => { checkTimers(); runTicks(); pushPins(); }, 500);
   };
 })();

@@ -10,7 +10,7 @@ An unofficial companion window for Rob Run. It sits on top of the game in a sepa
   - Contraband bench timers (with or without the Label Printer).
   - Bush respawn timers for each stop on the route.
 - **Calc:**
-  - A "what to buy next" advisor: enter your cash and setup, and it ranks grow tables, upgrades, benches and the chem lab by how fast each pays for itself, flagging anything that won't pay back before the wipe.
+  - A "what to buy next" advisor: enter your cash and setup, and it ranks grow tables, upgrades, benches and the chem lab by how fast each pays for itself, flagging anything that won't pay back before the wipe. It also plans the rest of the wipe: the order to buy in, when you can afford each, and the cash you'd end on.
   - A sell-run calculator: Notoriety, Fence vs Smuggler, Sales Center bonus, and splitting into safe-sized runs.
   - A jail time estimator, up to the 40-year cap.
   - A raid calculator: your base's defense per building, and the decoders a raider needs to get in.
@@ -25,6 +25,9 @@ You also get:
 - Spoken alerts ("Five minutes left in the city", "Grow room one is ready") and Windows notifications when a timer finishes.
 - An alert when Kefir posts new patch notes.
 - Compact mode: a thin strip with your choice of the wipe clock, city timer, next timer and next step.
+- Pinned cards: the pin icon on a timer, heist card, the advisor's best buy or the next step puts just that card in its own small always-on-top window. Pins remember where you put them.
+- A second-monitor dashboard: the checklist, the timers and a third tab side by side on a whole screen.
+- Quick search (Ctrl+K in the overlay, or your own global hotkey): prices, cars, parts, keys, heists, checklist steps, tools and settings.
 - Text size, colorblind-friendly colors, snapping to a screen corner, locking the position, changing the hotkeys, auto-updates and a "What's new" note after each update.
 
 Not made by or linked to Kefir. Figures are what guide creators reported in their videos (Nov to Dec 2026) plus robrun.info game data, and prices can change by server or patch. Grow, cook and respawn times aren't published by Kefir. The defaults are creator estimates, and you can edit every one of them.
@@ -69,8 +72,15 @@ The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected
 | Not set | Start the workshop timers |
 | Not set | Tick the next checklist step |
 | Not set | Show the overlay and go to the next tab |
+| Not set | Search: shows the overlay and focuses the search box (Esc hands focus back to the game) |
+| Not set | Second-monitor dashboard on or off |
 
 Change any of them in settings: press **Change** (or **Set**), then the new combo; ✕ clears one. The newer actions start unset so they never take a combo another app needs. If another app already uses a combo, settings marks it as taken.
+
+## Pins and the dashboard
+
+- **Pins:** press the pin icon on a timer card (city, grow rooms, reactors, freezer, workshops), a heist card, the advisor's best buy or wipe plan, or next to the Wipe tab's buttons for the next step. The card opens in its own small window that stays on top, counts down by itself and keeps going when you hide the overlay. Drag it anywhere; hover it and press ✕ to unpin. Pins follow the overlay's opacity, text size, click-through and lock, and reopen where you left them.
+- **Dashboard:** Settings → **Dashboard on a second screen** (or a hotkey). The overlay fills your other screen with the checklist, the timers and a third tab side by side. **Next screen** moves it, **Exit dashboard** puts it back where it was. It isn't kept on top while it's a dashboard, so on a single screen you can Alt+Tab back to the game.
 
 ## Stream widget (OBS)
 
@@ -108,6 +118,8 @@ npm run dist       # build the installer and portable .exe into dist/
 - `--shot-js=<script>`: set things up before the picture.
 - `--log-file=<path>`: point the game-log reader at a test file.
 - `--smoke-hold=<ms>`: keep running after the report (for example to open the stream widget from a browser).
+- `--shot-pin=<file.png>`: also save the first pinned card (open one with `--shot-js`, e.g. `RR.pins.open('timer:city')`).
+- `--shot-dash`: take the picture in dashboard layout at 1600 × 900.
 
 `npx electron scripts/make-icon.js` redraws `build/icon.png`.
 
@@ -132,6 +144,8 @@ Installed copies download the update in the background and ask the player to res
 - `src/whatsnew.js`: the "What's new" notes
 - `src/advisor.js`: the "what to buy next" advisor (Calc tab)
 - `src/widget/`: the OBS stream widget page, served by `main.js` while the widget is on
+- `src/pin/` and `pin-preload.js`: the pinned card window (it only shows what the overlay sends it)
+- `src/search.js`: quick search
 - `src/data.js`: the checklist. Keep item ids stable, because saved ticks are stored by id.
 - `src/prices.js`: prices and keys
 

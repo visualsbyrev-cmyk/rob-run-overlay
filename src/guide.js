@@ -163,6 +163,17 @@
     renderedCars: document.querySelectorAll('#tab-guide .gd-car').length
   });
 
+  // a pinned heist card: what to bring and the steps, to follow mid-run
+  RR.pins.provide('heist', key => {
+    const h = HEISTS.find(x => 'heist:' + x.id === key);
+    if (!h) return null;
+    const sections = [];
+    if (h.bring && h.bring.length) sections.push({ cap: 'Bring', items: h.bring });
+    if (h.steps && h.steps.length) sections.push({ cap: 'Steps', items: h.steps, ordered: true });
+    if (h.payNote) sections.push({ cap: h.payLabel || 'Payout', items: [h.payNote] });
+    return { title: h.n, sub: `${h.area} · ${h.pay} · ${RISK[h.risk]}${h.riskNote ? ' ' + h.riskNote : ''}`, cls: 'lime', sections };
+  });
+
   // ---------- render helpers ----------
   const list = (items, ordered) => `<${ordered ? 'ol class="gd-list gd-steps"' : 'ul class="gd-list"'}>${items.map(x => `<li>${esc(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`;
   const sec = (label, body) => `<div class="gd-sec"><span class="cap">${esc(label)}</span>${body}</div>`;
@@ -178,7 +189,7 @@
     return `<details class="plate gd-h gd-r-${h.risk}" data-h="${h.id}" id="gd-h-${h.id}">
       <summary>
         <span class="gd-hn">${esc(h.n)}</span>
-        <span class="gd-chips"><span class="chip dim">${esc(h.area)}</span><span class="chip">${esc(h.pay)}</span><span class="chip gd-risk gd-risk-${h.risk}">${esc(risk)}</span></span>
+        <span class="gd-chips"><span class="chip dim">${esc(h.area)}</span><span class="chip">${esc(h.pay)}</span><span class="chip gd-risk gd-risk-${h.risk}">${esc(risk)}</span>${RR.pins.button('heist:' + h.id, h.n)}</span>
       </summary>
       <div class="gd-hb">${parts.join('')}
         <p class="fine gd-src">Source: ${esc(h.src)}</p>
