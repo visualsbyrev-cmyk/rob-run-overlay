@@ -25,6 +25,10 @@ contextBridge.exposeInMainWorld('overlay', {
   checkUpdate: () => ipcRenderer.invoke('overlay:checkUpdate'),
   installUpdate: () => ipcRenderer.send('overlay:installUpdate'),
   info: () => ipcRenderer.invoke('overlay:info'),
+  setZoom: v => ipcRenderer.send('overlay:zoom', Number(v)),
+  logWatch: on => ipcRenderer.invoke('overlay:logWatch', !!on),
+  logStatus: () => ipcRenderer.invoke('overlay:logStatus'),
+  onLog: fn => { ipcRenderer.on('overlay:log', (_e, ev) => fn(ev && typeof ev === 'object' ? { type: String(ev.type), at: Number(ev.at) } : null)); },
   onHotkey: fn => { ipcRenderer.on('overlay:hotkey', (_e, name) => fn(String(name))); },
   onState: fn => { ipcRenderer.on('overlay:state', (_e, s) => fn(pickState(s))); },
   onUpdate: fn => { ipcRenderer.on('overlay:update', (_e, u) => fn(u && typeof u === 'object' ? { ...u } : null)); }

@@ -1,7 +1,7 @@
 {
   "name": "rob-run-overlay",
   "productName": "Rob Run Overlay",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Unofficial wipe checklist, timers, calculators and price lookup for Rob Run, in a separate always-on-top window. It never reads, injects into or changes the game.",
   "main": "main.js",
   "license": "MIT",
@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "smoke": "electron . --smoke",
+    "voice": "node scripts/make-voice.js",
     "dist": "electron-builder --win nsis portable --publish never",
     "release": "electron-builder --win nsis portable --publish always"
   },

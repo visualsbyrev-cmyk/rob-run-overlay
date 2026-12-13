@@ -9,8 +9,12 @@
 //   RR.timers.*                     persistent countdowns with one-time "done" notification
 //   RR.report[name] = () => obj     extra data for `npm run smoke`
 //
-// Events: 'tab' (name) · 'hotkey' ('timer'|'compact'|...) · 'prefs' (prefs) · 'timers' (id)
-//         'timer:done' ({id,label}) · 'wipe:new' ({at, opened, done, total}) · 'wipe:undo' ({at})
+// Events: 'tab' (name) · 'hotkey' ('timer'|'compact'|'grow'|'reactor'|'freezer'|'bench'|'next'|'tab') · 'prefs' (prefs)
+//         'timers' (id) · 'timer:done' ({id,label}) · 'wipe:new' ({at, opened, done, total}) · 'wipe:undo' ({at})
+//         'log' ({type: 'city:enter'|'city:leave'|'grow:use', at}) — only while the opt-in log reader is on
+// Voice:  RR.say(id) speaks window.RR_VOICE_LINES[id] (ElevenLabs clip if bundled, else the Windows voice).
+//         Timers started with RR.timers.start speak the line whose key equals the timer id when they finish.
+// Wipe:   RR.wipe.end() -> ms when the server wipes, or null; RR.wipe.opened() -> the server-opened string.
 (() => {
   const RR = window.RR = window.RR || {};
   RR.api = window.overlay || null; // null in a plain browser
@@ -48,7 +52,11 @@
   };
 
   // ---- preferences ----
-  const DEF = { sound: true, toasts: true, showOnDone: false, patchNotes: true };
+  const DEF = {
+    sound: true, toasts: true, showOnDone: false, patchNotes: true,
+    voice: true, voiceVol: 0.9, patchAlerts: true, autoLog: false, autoGrow: true,
+    zoom: 1, cb: false, compactShow: { wipe: true, city: true, next: true, step: true }
+  };
   const savedPrefs = RR.store.get('prefs', null);
   RR.prefs = Object.assign({}, DEF, savedPrefs || {});
   const oldU = RR.store.get('overlay-v1', null); // 0.1/0.2 kept the beep setting here
@@ -70,8 +78,42 @@
       }
     } catch { /* no audio device */ }
   };
+  // ---- spoken alerts: bundled ElevenLabs clips (voice/clips.js) or the Windows voice as a fallback ----
+  let lastSay = { id: '', at: 0 };
+  const speak = (text, vol) => {
+    if (!text || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return false;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.volume = vol; u.rate = 1.05;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch { return false; }
+  };
+  // RR.say(id) speaks a line from window.RR_VOICE_LINES; RR.say(id, text) speaks custom text (Windows voice only).
+  RR.say = (id, text) => {
+    if (!RR.prefs.voice) return false;
+    const now = Date.now();
+    if (lastSay.id === id && now - lastSay.at < 1500) return true; // same alert twice in a row
+    lastSay = { id, at: now };
+    const vol = Math.min(1, Math.max(0, Number(RR.prefs.voiceVol) || 0));
+    const clip = !text && (window.RR_VOICE_CLIPS || {})[id];
+    const line = text || (window.RR_VOICE_LINES || {})[id];
+    if (clip) {
+      try {
+        const a = new Audio('voice/' + clip);
+        a.volume = vol;
+        a.play().catch(() => speak(line, vol));
+        return true;
+      } catch { /* fall through to the Windows voice */ }
+    }
+    return speak(line, vol);
+  };
+  RR.hasLine = id => !!(window.RR_VOICE_LINES || {})[id];
+
   RR.notify = (title, body = '', o = {}) => {
-    RR.beep(o.beeps == null ? 2 : o.beeps);
+    const spoke = o.voice ? RR.say(o.voice) : false;
+    RR.beep(o.beeps == null ? (spoke ? 1 : 2) : o.beeps);
     if (RR.prefs.toasts && RR.api && RR.api.notify) RR.api.notify(String(title), String(body));
     if (RR.prefs.showOnDone && RR.api && RR.api.show) RR.api.show();
     RR.emit('notified', { title, body });
@@ -102,7 +144,7 @@
       if (t.fired || t.end > now) continue;
       t.fired = true; changed = true;
       const stale = now - t.end > 10 * 60 * 1000; // finished long ago while the app was closed: no noise
-      if (t.notify && !stale) RR.notify(`${t.label} ready`, 'Timer finished');
+      if (t.notify && !stale) RR.notify(`${t.label} ready`, 'Timer finished', { voice: RR.hasLine(id) ? id : null });
       RR.emit('timer:done', { id, label: t.label, stale });
     }
     if (changed) saveT();

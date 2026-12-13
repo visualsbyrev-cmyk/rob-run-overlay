@@ -1,17 +1,19 @@
 'use strict';
-// Timers tab: city timer, grow rooms, chem lab, contraband workshops and the bush respawn route.
+// Timers tab: city timer, grow rooms (with bush inventory and payout), chem lab, contraband workshops and the bush route.
 // Countdowns live in RR.timers (core.js), so they survive a restart. Each section's DOM is built once
 // (again only when a room/reactor/workshop is added or removed); the 500 ms tick patches text, widths and classes.
+// Also handles the timer hotkeys and the opt-in game-log events ('log': city enter/leave, grow table use).
 (() => {
   const { $$, esc, dur, pad } = RR;
-  const MIN = 60000;
+  const MIN = 60000, HOUR = 60 * MIN;
   const LATE = 5000; // an alert line counts as "just crossed" for this long; older crossings (reloads) stay silent
 
   // ---- game data ----
   const CITY_MS = 40 * MIN;
-  const CITY_MARKS = [[300, 1], [60, 2], [0, 3]]; // [seconds left, beeps]
+  const CITY_MARKS = [[300, 1, 'city-5'], [60, 2, 'city-1'], [0, 3, 'city-0']]; // [seconds left, beeps, voice line]
   const CITY_NOTE = {
     idle: 'Start it when you enter Looty Bay',
+    auto: 'Starts by itself when the game log shows you in Looty Bay',
     run: 'Leave before zero or lose your gear',
     five: 'Five minutes left: start heading out',
     one: 'Under a minute: drive to an extract',
@@ -33,6 +35,25 @@
     ['Gun shop'], ['Gear store'], ['Downtown cafe'], ['Gas station'], ['Electronics store'],
     ['Convenience store', 'mid Downtown'], ['Pharmacy'], ['Jewelry store'], ['Reef Hotel lobby'], ['Seasons Hotel lobby']
   ];
+  // grow farm: harvest bags sell at the Fence, mature bushes at the Smuggler (Notoriety 1 prices)
+  const RAR = [
+    { k: 'unc', name: 'Uncommon', short: 'Unc.', bag: 4000, mature: 30000 },
+    { k: 'epic', name: 'Epic', short: 'Epic', bag: 6000, mature: 45000 },
+    { k: 'leg', name: 'Legendary', short: 'Leg.', bag: 8000, mature: 60000 }
+  ];
+  const MAX_BUSHES = 36; // 6 tables × 6 bushes
+  const BAGS = { min: 2, max: 4, avg: 3 }; // per bush per harvest
+  const RES = { max: 2, avg: 0.75 }; // next to a reservoir: 50% chance of 1–2 extra bags
+  // same tables and sell-spot ids as the Calc tab's sell calculator (tools.js)
+  const FENCE_BONUS = [0, 0.10, 0.20, 0.35, 0.50]; // by Notoriety 1–5
+  const SMUG_BONUS = [0, 0.05, 0.10, 0.15, 0.25];
+  const SPOTS = {
+    looty: { t: 'Looty Bay Fence', p: 0 }, sc1: { t: 'Sales Center L1', p: 0.10 },
+    sc2: { t: 'Sales Center L2', p: 0.20 }, high: { t: 'Highlands', p: 0.30 }
+  };
+  const LAST_DAY = 24 * HOUR; // last-day advice shows from here on (or earlier if selling already wins)
+  const AUTO_GAP = 2 * MIN; // game-log auto restart: at most once per room per 2 min
+  const BURST = 15000; // grow:use lines closer together than this are one visit to one room
 
   // ---- saved settings (all under tm-*) ----
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -44,7 +65,14 @@
   const G = {
     base: inRange(g0.base, 55, 1, 600),
     two: g0.two === true,
-    rooms: [0, 1].map(i => { const r = obj(arr(g0.rooms)[i]); return { fan: r.fan === true, pump: r.pump === true, uv: r.uv === true }; })
+    // older saves only have fan/pump/uv; bush counts and the reservoir default to empty
+    rooms: [0, 1].map(i => {
+      const r = obj(arr(g0.rooms)[i]);
+      const room = { fan: r.fan === true, pump: r.pump === true, uv: r.uv === true, res: r.res === true };
+      let free = MAX_BUSHES;
+      for (const x of RAR) { room[x.k] = Math.min(free, inRange(Math.round(Number(r[x.k])), 0, 0, MAX_BUSHES)); free -= room[x.k]; }
+      return room;
+    })
   };
   const c0 = obj(RR.store.get('tm-chem', {}));
   const C = {
@@ -92,6 +120,52 @@
   const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const r2 = n => Math.round(n * 100) / 100;
 
+  // grow farm payout
+  const bushTotal = r => RAR.reduce((s, x) => s + (r[x.k] || 0), 0);
+  function sellCtx() { // Notoriety and Fence sell spot, as set in the Calc tab's sell calculator
+    const s = obj(RR.store.get('tl-sell', {})), n = Math.round(Number(s.not));
+    return { not: n >= 1 && n <= 5 ? n : 5, spot: Object.prototype.hasOwnProperty.call(SPOTS, s.spot) ? s.spot : 'looty' };
+  }
+  // assumes the Notoriety and sell-spot bonuses multiply (as the Calc tab does); not confirmed
+  const bagPrice = (x, c) => Math.round(x.bag * (1 + FENCE_BONUS[c.not - 1]) * (1 + SPOTS[c.spot].p));
+  const maturePrice = (x, c) => Math.round(x.mature * (1 + SMUG_BONUS[c.not - 1]));
+  function payout(r, c) {
+    const ex = r.res ? RES : { max: 0, avg: 0 };
+    let min = 0, max = 0, avg = 0;
+    for (const x of RAR) {
+      const q = r[x.k] || 0, p = bagPrice(x, c);
+      min += q * BAGS.min * p; max += q * (BAGS.max + ex.max) * p; avg += q * (BAGS.avg + ex.avg) * p;
+    }
+    return { min, max, avg: Math.round(avg) };
+  }
+  // last days: keep harvesting each bush until the wipe, or sell it mature to the Smuggler now?
+  function advice(r, c, msLeft, growTime) {
+    const harvests = Math.max(0, Math.floor(msLeft / growTime));
+    const bags = BAGS.avg + (r.res ? RES.avg : 0);
+    const a = { harvests, keepAll: 0, sell: 0, sellKeys: [], present: 0 };
+    for (const x of RAR) {
+      const q = r[x.k] || 0; if (!q) continue;
+      const keep = harvests * bags * bagPrice(x, c), sell = maturePrice(x, c);
+      a.present++; a.keepAll += q * keep;
+      if (sell > keep) { a.sell += q * sell; a.sellKeys.push(x.k); }
+    }
+    a.keepAll = Math.round(a.keepAll);
+    return a;
+  }
+  function adviceText(a) {
+    const h = a.harvests === 1 ? '1 harvest' : a.harvests + ' harvests';
+    if (!a.sellKeys.length) return { hot: false, main: `${h} left before the wipe: keep harvesting`, sub: `About ${RR.money(a.keepAll)} from the bags` };
+    const names = RAR.filter(x => a.sellKeys.includes(x.k)).map(x => x.name);
+    const which = a.sellKeys.length === a.present ? 'the bushes' : 'the ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + ' bushes';
+    const main = a.harvests ? `Last harvests: sell ${which} to the Smuggler (${RR.money(a.sell)}) instead`
+      : `No harvest left before the wipe: sell ${which} to the Smuggler (${RR.money(a.sell)})`;
+    const sub = a.harvests ? `${h} left would pay about ${RR.money(a.keepAll)}` + (a.sellKeys.length < a.present ? '; keep harvesting the rest' : '') : 'Sell them before the server wipes';
+    return { hot: true, main, sub };
+  }
+  const wipeEnd = () => {
+    try { const e = RR.wipe && typeof RR.wipe.end === 'function' ? RR.wipe.end() : null; return Number.isFinite(e) ? e : null; } catch { return null; }
+  };
+
   // ---- DOM patch helpers ----
   let root = null, R = {};
   const collect = () => { R = {}; for (const el of $$('[data-r]', root)) R[el.dataset.r] = el; };
@@ -102,6 +176,7 @@
     if (el.style.width !== w) el.style.width = w;
   };
   const cls = (k, c, on) => { const el = R[k]; if (el) el.classList.toggle(c, !!on); };
+  const show = (k, on) => { const el = R[k]; if (el && el.hidden === !!on) el.hidden = !on; };
   const setCls = (k, c) => { const el = R[k]; if (el && el.className !== c) el.className = c; };
   const card = (k, s) => { cls(k, 'tm-on', s.on); cls(k, 'tm-done', s.done); };
   const chip = (k, s, running) => { // lime READY, blue while running, grey when idle
@@ -122,20 +197,36 @@
       <div class="tl"><span class="cap">Time left in the city</span><span class="tbig" id="tleft" data-r="cnum">40:00</span></div>
       <div class="tbtns"><button type="button" id="tstart" class="lime" data-act="citygo" data-r="cgo">Start</button><button type="button" id="treset" data-act="citystop">Reset</button></div>
       <div class="hbar"><i id="tbar" data-r="cbar"></i></div>
-      <p class="sub" id="tnote" data-r="cnote" aria-live="polite">${CITY_NOTE.idle}</p>
+      <div class="tm-cfoot"><p class="sub" id="tnote" data-r="cnote" aria-live="polite">${RR.prefs.autoLog ? CITY_NOTE.auto : CITY_NOTE.idle}</p><span class="chip tm-blue tm-auto" data-r="cauto" title="The opt-in game-log reader starts and stops this timer when you enter or leave Looty Bay"${RR.prefs.autoLog ? '' : ' hidden'}>Auto: game log</span></div>
     </div>`;
 
+  // bush inventory and payout, inside each grow room card (values filled in by paintGrow)
+  const farmHTML = (i, r, p) => `<div class="tm-farm">
+      <div class="tm-fh"><span class="cap">Bushes</span><span class="tm-cnt" data-r="${p}cnt">${esc(bushTotal(r))} / ${MAX_BUSHES}</span></div>
+      <div class="tm-bq">${RAR.map(x => `<label class="tm-bqf tm-${x.k}"><span>${x.short}</span><input type="number" min="0" max="${MAX_BUSHES}" step="1" inputmode="numeric" placeholder="0" data-in="bush" data-n="${i}" data-k="${x.k}" value="${r[x.k] ? esc(r[x.k]) : ''}" aria-label="Room ${i} ${x.name} bushes"></label>`).join('')}</div>
+      ${toggle('res', i, 'res', r.res, 'Next to a reservoir', '+0.75 bag avg', 'Reservoir next to the tables: 50% chance of 1–2 extra bags per bush, about +0.75 on average', ' tm-wide')}
+      <div class="tm-pay" data-r="${p}pay">
+        <div class="tm-pr"><span>Per harvest</span><b data-r="${p}rng"></b></div>
+        <div class="tm-pr"><span>Average</span><span class="chip" data-r="${p}avg"></span></div>
+        <div class="tm-pr"><span>Per hour</span><b data-r="${p}hr"></b></div>
+      </div>
+      <p class="fine" data-r="${p}none">Enter your bushes to see what a harvest pays.</p>
+      <p class="tm-adv" data-r="${p}adv" hidden><b data-r="${p}adv1"></b><small data-r="${p}adv2"></small></p>
+    </div>`;
   const growCard = i => {
     const r = G.rooms[i - 1], p = 'g' + i;
     return `<div class="plate tm-card" data-r="${p}">${head('Grow room ' + i, p, i === 2 ? 'growdel' : '')}
       <div class="tm-tgs" role="group" aria-label="Room ${i} upgrades">${GROW_UP.map(u => toggle('tg', i, u.k, r[u.k], u.name, `+${u.pct}%${u.need ? ' · ' + u.need : ''}`, u.title)).join('')}</div>
-      ${readout(p)}${btns('growgo', 'growstop', i, 'Harvested · start')}</div>`;
+      ${readout(p)}${btns('growgo', 'growstop', i, 'Harvested · start')}${farmHTML(i, r, p)}</div>`;
   };
   const growHTML = () => [1, 2].filter(i => i === 1 || G.two).map(growCard).join('') +
     (G.two ? '' : '<button type="button" class="tm-add" data-act="growadd">+ Add second room</button>') +
+    '<p class="fine tm-note" data-r="gbon"></p>' +
     setBox('grow', 'Grow settings', field('growbase', 'Base grow time (no upgrades)', G.base) +
       '<p class="fine">Kefir publishes no grow time. 55 min matches creators\' measurements (fan + pump about 45 min); adjust if yours differ.</p>' +
-      '<p class="fine">Pump needs a Level 2 plot, UV lamp a Level 3 plot. Grow time = base ÷ (1 + bonuses).</p>');
+      '<p class="fine">Pump needs a Level 2 plot, UV lamp a Level 3 plot. Grow time = base ÷ (1 + bonuses).</p>' +
+      `<p class="fine">Each bush gives ${BAGS.min}–${BAGS.max} bags a harvest (about ${BAGS.avg}); a reservoir next to it adds a 50% chance of 1–2 more. Bags sell at the Fence for ${RAR.map(x => '$' + x.bag / 1000 + 'k').join(' / ')} at Notoriety 1; mature bushes at the Smuggler for ${RAR.map(x => '$' + x.mature / 1000 + 'k').join(' / ')}.</p>` +
+      '<p class="fine">Last-day advice compares the harvests left before the wipe (time left ÷ grow time) with selling each bush mature to the Smuggler now.</p>');
 
   const reactorCard = i => {
     const p = 'r' + i, cur = C.reactors[i - 1].tier;
@@ -178,7 +269,7 @@
       <p class="sub" data-r="bnext"></p></div>
     <ol class="tm-stops">${STOPS.map((s, j) => `<li class="tm-stop" data-r="s${j + 1}"><span class="tm-sn">${j + 1}</span><span class="tm-snm">${s[0]}${s[1] ? `<small>${s[1]}</small>` : ''}</span><span class="tm-sst chip" data-r="s${j + 1}st">READY</span><button type="button" data-act="bush" data-n="${j + 1}" title="Looted: start the respawn timer">Checked</button></li>`).join('')}</ol>` +
     setBox('bush', 'Route settings', field('bushmin', 'Respawn time', B.min) +
-      '<p class="fine">Unconfirmed: one creator says about 15 min, another about 50. Press Checked after you loot a stop; no alerts, just a countdown.</p>');
+      '<p class="fine">Unconfirmed: one creator says about 15 min, another about 50. Press Checked after you loot a stop. No beeps; with voice alerts on, it says so once every stop you were waiting on is back.</p>');
 
   const SECTIONS = { grow: growHTML, chem: chemHTML, shop: shopHTML, bush: bushHTML };
   function renderSec(name) {
@@ -195,12 +286,12 @@
     if (!t) return;
     if (CF.end !== t.end) { CF = { end: t.end, f: {} }; saveCF(); }
     const left = t.end - Date.now();
-    for (const [sec, beeps] of CITY_MARKS) {
+    for (const [sec, beeps, line] of CITY_MARKS) {
       if (left > sec * 1000 || CF.f[sec]) continue;
       CF.f[sec] = true; saveCF();
       if (sec * 1000 - left > LATE) { logAlert('city-' + sec + '-quiet'); continue; } // crossed while closed: stay quiet
       logAlert('city-' + sec);
-      RR.beep(beeps);
+      RR.beep(RR.say(line) ? 1 : beeps); // RR.say is false with voice off: then the full beep count
       if (sec === 0) RR.notify('City timer', CITY_NOTE.up, { beeps: 0 });
     }
   }
@@ -214,9 +305,22 @@
       const trays = Math.min(tier.cycles, Math.floor((now - start) / cyc));
       if (trays <= r.fired.n) return;
       // the last tray is the batch end, which the core engine announces itself
-      if (trays < tier.cycles && now - (start + trays * cyc) <= LATE) { RR.beep(1); logAlert(`tray-${i}-${trays}`); }
+      if (trays < tier.cycles && now - (start + trays * cyc) <= LATE) { if (!RR.say('tray')) RR.beep(1); logAlert(`tray-${i}-${trays}`); }
       r.fired.n = trays; saveC();
     });
+  }
+  // bush route: one spoken line when the last stop you were waiting on is back (no beeps)
+  let bushWaiting = null;
+  function bushAlerts() {
+    const now = Date.now();
+    let waiting = false, last = 0;
+    for (let j = 1; j <= STOPS.length; j++) {
+      const t = RR.timers.get('bush-' + j);
+      if (!t) continue;
+      if (t.end > now) waiting = true; else if (t.end > last) last = t.end;
+    }
+    if (bushWaiting && !waiting && last && now - last <= LATE) { RR.say('bushes'); logAlert('bushes'); }
+    bushWaiting = waiting;
   }
 
   // ---- painting: only while the tab is visible ----
@@ -228,10 +332,13 @@
     width('cbar', t && t.dur ? left / t.dur : 1);
     cls('city', 'warn', !!t && s <= 300 && s > 60);
     cls('city', 'danger', !!t && s <= 60);
-    txt('cnote', !t ? CITY_NOTE.idle : s <= 0 ? CITY_NOTE.up : s <= 60 ? CITY_NOTE.one : s <= 300 ? CITY_NOTE.five : CITY_NOTE.run);
+    txt('cnote', !t ? (RR.prefs.autoLog ? CITY_NOTE.auto : CITY_NOTE.idle) : s <= 0 ? CITY_NOTE.up : s <= 60 ? CITY_NOTE.one : s <= 300 ? CITY_NOTE.five : CITY_NOTE.run);
     txt('cgo', t ? 'Restart' : 'Start');
+    show('cauto', RR.prefs.autoLog);
   }
   function paintGrow() {
+    const c = sellCtx(), end = wipeEnd(), now = Date.now();
+    let anyBushes = false;
     [1, 2].forEach(i => {
       const p = 'g' + i; if (!R[p]) return;
       const s = st('grow-' + i), r = G.rooms[i - 1], ms = growMs(r), pct = growPct(r);
@@ -240,7 +347,28 @@
       txt(p + 'a', s.end ? 'Grow time ' + dur(s.dur) : pct ? `Grow time (+${pct}%)` : 'Grow time (no upgrades)');
       txt(p + 'b', s.end ? 'Ready at ' + hhmm(s.end) : 'Not started');
       width(p + 'bar', s.frac);
+      // bush inventory
+      const n = bushTotal(r), pay = payout(r, c);
+      if (n) anyBushes = true;
+      txt(p + 'cnt', `${n} / ${MAX_BUSHES}`);
+      cls(p + 'cnt', 'tm-full', n === MAX_BUSHES);
+      show(p + 'pay', n > 0); show(p + 'none', n === 0);
+      txt(p + 'rng', `${RR.money(pay.min)}–${RR.money(pay.max)}`);
+      txt(p + 'avg', RR.money(pay.avg));
+      txt(p + 'hr', RR.money(pay.avg * HOUR / ms) + '/hr');
+      // last-day advice: in the final 24 h (or whenever selling already wins)
+      const left = end === null ? 0 : end - now;
+      const a = n && left > 0 ? advice(r, c, left, ms) : null;
+      const on = !!a && (left <= LAST_DAY || a.sellKeys.length > 0);
+      show(p + 'adv', on);
+      if (on) {
+        const t = adviceText(a);
+        cls(p + 'adv', 'tm-hot', t.hot);
+        txt(p + 'adv1', t.main); txt(p + 'adv2', t.sub);
+      }
     });
+    txt('gbon', `Bag prices: Notoriety ${c.not} (+${Math.round(FENCE_BONUS[c.not - 1] * 100)}%) at ${SPOTS[c.spot].t} (+${Math.round(SPOTS[c.spot].p * 100)}%), from the Calc tab. Assumes the bonuses multiply; not confirmed.` +
+      (anyBushes && end === null ? ' Set the server time on the Wipe tab for last-day advice.' : ''));
   }
   function paintChem() {
     [1, 2].forEach(i => {
@@ -300,7 +428,14 @@
   }
 
   // ---- actions ----
-  const startCity = () => { RR.timers.start('city', CITY_MS, 'City timer', { notify: false }); };
+  // true when the start line was spoken (RR.say is false with voice off)
+  const startCity = () => { RR.timers.start('city', CITY_MS, 'City timer', { notify: false }); return RR.say('city-start'); };
+  // the core speaks each finish line itself (timer id = voice line id: grow-1, reactor-1, freezer, workshop-1, ...)
+  const startGrow = n => RR.timers.start('grow-' + n, growMs(G.rooms[n - 1]), 'Grow room ' + n);
+  const startReactor = n => RR.timers.start(rid(n), batchMs(C.reactors[n - 1].tier), 'Reactor ' + n);
+  const startFreezer = () => RR.timers.start('freezer', C.freezer * MIN, 'Freezer');
+  const startShop = n => RR.timers.start('workshop-' + n, shopMs(W.shops[n - 1]), 'Workshop ' + n);
+  const growRooms = () => [1, 2].filter(i => i === 1 || G.two);
   function confirmFirst(b, need, ask) { // second click within 3 s goes through
     if (!need || b.dataset.armed) return true;
     const old = b.textContent;
@@ -315,28 +450,33 @@
       case 'citystop': RR.timers.stop('city'); break;
       case 'tg': {
         const r = G.rooms[n - 1], k = b.dataset.k;
-        if (!(k in r)) return;
+        if (!r || !GROW_UP.some(u => u.k === k)) return;
         r[k] = !r[k]; b.setAttribute('aria-pressed', String(r[k])); saveG(); break;
       }
-      case 'growgo': RR.timers.start('grow-' + n, growMs(G.rooms[n - 1]), 'Grow room ' + n); break;
+      case 'res': {
+        const r = G.rooms[n - 1];
+        if (!r) return;
+        r.res = !r.res; b.setAttribute('aria-pressed', String(r.res)); saveG(); break;
+      }
+      case 'growgo': startGrow(n); break;
       case 'growstop': RR.timers.stop('grow-' + n); break;
       case 'growadd': G.two = true; saveG(); renderSec('grow'); break;
       case 'growdel':
         if (!confirmFirst(b, RR.timers.running('grow-2'), 'Remove?')) return;
         RR.timers.stop('grow-2'); G.two = false; saveG(); renderSec('grow'); break;
-      case 'chemgo': RR.timers.start(rid(n), batchMs(C.reactors[n - 1].tier), 'Reactor ' + n); break;
+      case 'chemgo': startReactor(n); break;
       case 'chemstop': RR.timers.stop(rid(n)); break;
       case 'chemadd': C.two = true; saveC(); renderSec('chem'); break;
       case 'chemdel':
         if (!confirmFirst(b, RR.timers.running(rid(2)), 'Remove?')) return;
         RR.timers.stop(rid(2)); C.two = false; saveC(); renderSec('chem'); break;
-      case 'fzgo': RR.timers.start('freezer', C.freezer * MIN, 'Freezer'); break;
+      case 'fzgo': startFreezer(); break;
       case 'fzstop': RR.timers.stop('freezer'); break;
       case 'printer': {
         const s = W.shops[n - 1];
         s.printer = !s.printer; b.setAttribute('aria-pressed', String(s.printer)); saveW(); break;
       }
-      case 'shopgo': RR.timers.start('workshop-' + n, shopMs(W.shops[n - 1]), 'Workshop ' + n); break;
+      case 'shopgo': startShop(n); break;
       case 'shopstop': RR.timers.stop('workshop-' + n); break;
       case 'shopadd': W.two = true; saveW(); renderSec('shop'); break;
       case 'shopdel':
@@ -361,14 +501,73 @@
     shopmin: { get: () => W.min, set: v => { W.min = v; saveW(); } },
     bushmin: { get: () => B.min, set: v => { B.min = v; saveB(); } }
   };
+  // bush counts: whole numbers, and the room's three counts together never pass 36
+  function setBush(el, final) {
+    const r = G.rooms[(Number(el.dataset.n) || 1) - 1], k = el.dataset.k;
+    if (!r || !RAR.some(x => x.k === k)) return;
+    const raw = el.value.trim();
+    const v = raw === '' ? 0 : Math.max(0, Math.min(MAX_BUSHES - (bushTotal(r) - r[k]), Math.round(RR.num(raw, 0))));
+    if (r[k] !== v) { r[k] = v; saveG(); }
+    const shown = v ? String(v) : '';
+    if (el.value !== shown && (final || (raw !== '' && Number(raw) !== v))) el.value = shown;
+    paint(true);
+  }
+
+  // ---- hotkeys: start the matching timers, beep once to confirm ----
+  const HOT = {
+    timer: startCity,
+    grow: () => { growRooms().forEach(startGrow); },
+    reactor: () => { [1, 2].filter(i => i === 1 || C.two).forEach(startReactor); },
+    freezer: () => { startFreezer(); },
+    bench: () => { [1, 2].filter(i => i === 1 || W.two).forEach(startShop); }
+  };
+  function onHotkey(name) {
+    if (!Object.prototype.hasOwnProperty.call(HOT, name)) return;
+    if (HOT[name]() !== true) RR.beep(1); // the city start line already confirms when voice is on
+    logAlert('hotkey-' + name);
+    paint(true);
+  }
+
+  // ---- opt-in game-log events (core emits them only while the log reader is on) ----
+  const autoAt = {}; // room -> last automatic start
+  let lastUse = 0;
+  function autoGrow() {
+    const now = Date.now(), sameVisit = now - lastUse < BURST;
+    lastUse = now;
+    // one visit = one room: harvesting 36 bushes logs many lines, which must not restart the other room too
+    if (!RR.prefs.autoGrow || sameVisit) return;
+    const rooms = growRooms().filter(i => now - (autoAt[i] || 0) >= AUTO_GAP);
+    const ready = rooms.filter(i => { const t = RR.timers.get('grow-' + i); return t && t.end <= now; })
+      .sort((a, b) => RR.timers.get('grow-' + a).end - RR.timers.get('grow-' + b).end); // finished earliest first
+    const pick = ready[0] || rooms.find(i => !RR.timers.get('grow-' + i) && bushTotal(G.rooms[i - 1]) > 0);
+    if (!pick) return;
+    autoAt[pick] = now;
+    startGrow(pick);
+    logAlert('auto-grow-' + pick);
+  }
+  function onLog(e) {
+    const type = e && e.type;
+    if (type === 'city:enter') {
+      const t = RR.timers.get('city');
+      if (t && t.end > Date.now()) return; // already running
+      startCity(); logAlert('auto-city-start');
+    } else if (type === 'city:leave') {
+      if (!RR.timers.get('city')) return;
+      RR.timers.stop('city'); logAlert('auto-city-stop');
+    } else if (type === 'grow:use') autoGrow();
+    else return;
+    paint(true);
+  }
 
   RR.module('timers', () => {
-    root = document.getElementById('tab-timers');
-    if (!root) return;
     // a timer still running for a removed slot keeps its card visible
     if (RR.timers.get('grow-2')) G.two = true;
     if (RR.timers.get(rid(2))) C.two = true;
     if (RR.timers.get('workshop-2')) W.two = true;
+    RR.on('hotkey', onHotkey); // these work without the tab's DOM
+    RR.on('log', onLog);
+    root = document.getElementById('tab-timers');
+    if (!root) return;
 
     root.innerHTML = lab('City timer', 'Looty Bay · 40 min') + cityHTML() +
       lab('Grow rooms', 'Up to 2 rooms') + '<div data-sec="grow"></div>' +
@@ -383,8 +582,10 @@
       const b = e.target.closest('[data-act]');
       if (b && root.contains(b)) act(b);
     });
+    root.addEventListener('input', e => { if (e.target.matches('input[data-in="bush"]')) setBush(e.target, false); });
     root.addEventListener('change', e => {
       const el = e.target;
+      if (el.matches('input[data-in="bush"]')) { setBush(el, true); return; }
       if (el.matches('select[data-in="tier"]')) {
         C.reactors[(Number(el.dataset.n) || 1) - 1].tier = tierKey(el.value); saveC(); paint(true);
         return;
@@ -403,7 +604,7 @@
       RR.store.set('tm-open', [...OPEN]);
     }, true);
 
-    RR.on('hotkey', name => { if (name === 'timer') startCity(); });
+    RR.on('prefs', () => paint(true)); // the "Auto: game log" chip follows RR.prefs.autoLog
     RR.on('timers', () => paint());
     RR.on('tab', name => { if (name === 'timers') paint(true); });
     paint(true);
@@ -413,6 +614,7 @@
     if (!root) return;
     cityAlerts();
     trayAlerts();
+    bushAlerts();
     paint();
   });
 
@@ -423,17 +625,31 @@
       const on = GROW_UP.filter((_, j) => m & (1 << j));
       combos[on.map(u => u.k).join('+') || 'none'] = r2(growMs(Object.fromEntries(on.map(u => [u.k, true]))) / MIN);
     }
-    const rooms = [1, 2].filter(i => i === 1 || G.two).map(i => {
-      const r = G.rooms[i - 1];
-      return { room: i, upgrades: GROW_UP.filter(u => r[u.k]).map(u => u.k).join('+') || 'none', min: r2(growMs(r) / MIN) };
+    const ctx = sellCtx();
+    const rooms = growRooms().map(i => {
+      const r = G.rooms[i - 1], pay = payout(r, ctx);
+      return {
+        room: i, upgrades: GROW_UP.filter(u => r[u.k]).map(u => u.k).join('+') || 'none', min: r2(growMs(r) / MIN),
+        bushes: RAR.map(x => r[x.k]).join('/'), reservoir: r.res, perHarvest: [pay.min, pay.avg, pay.max],
+        perHour: Math.round(pay.avg * HOUR / growMs(r))
+      };
     });
     const reactorSec = {};
     for (const k of Object.keys(TIERS)) reactorSec[TIERS[k].name] = batchMs(k) / 1000;
+    // hand-set last-day case: 36 Legendary, no reservoir, Notoriety 5 at Looty Bay, 55 min grow, 100 min to the wipe
+    const leg36 = { unc: 0, epic: 0, leg: 36, res: false }, n5 = { not: 5, spot: 'looty' };
+    const adv = advice(leg36, n5, 100 * MIN, 55 * MIN);
     return {
       rendered: !!root && !!root.querySelector('#tleft'),
       growBaseMin: G.base,
       growMin: combos,
       rooms,
+      sell: ctx,
+      payoutExample: payout(leg36, n5).avg, // 36 × 3 bags × $8k × 1.5 = 1296000
+      sellAdvice: { harvestsLeft: adv.harvests, keep: adv.keepAll, sell: adv.sell, verdict: adv.sellKeys.length ? 'sell' : 'keep', text: adviceText(adv).main },
+      hotkeys: Object.keys(HOT),
+      autoChip: !!root && !!root.querySelector('[data-r="cauto"]:not([hidden])'),
+      noSideScroll: !root || root.hidden || root.scrollWidth <= root.clientWidth + 1,
       reactors: C.two ? 2 : 1,
       reactorSec,
       freezerMin: C.freezer,

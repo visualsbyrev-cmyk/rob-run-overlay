@@ -62,18 +62,78 @@
   const jailYears = total => Math.min(JAIL_CAP, 1 + Math.floor(Math.max(0, Number(total) || 0) / JAIL_STEP));
   const JAIL_CAP_AT = (JAIL_CAP - 1) * JAIL_STEP; // $19.5M
 
+  // ---------- raid calculator data ----------
+  // Creator videos (MetaForge "Raid & Defend", Nov 25; thelorr, Nov 14) and iGame's base guide.
+  // Each building: base defense and fuse slots. Max = base + slots × 5.
+  const RAID_B = {
+    trailer: { t: 'Trailer', base: 5, slots: 9 },
+    house: { t: 'Small House', base: 15, slots: 27 },
+    grow: { t: 'Grow Room', base: 5, slots: 9 },
+    lab: { t: 'Chemical Laboratory', s: 'Chem Lab', base: 3, slots: 6 },
+    mesh: { t: 'Mesh Fence', base: 2, slots: 3 },
+    metal: { t: 'Metal Fence', base: 5, slots: 6 },
+    concrete: { t: 'Concrete Fence', base: 10, slots: 9 },
+    farm: { t: 'Farm Fence', base: 0, slots: 0, noHack: true } // can't be hacked: adds 0
+  };
+  const HOUSES = ['trailer', 'house'];
+  const FENCES = ['none', 'farm', 'mesh', 'metal', 'concrete'];
+  const FUSE_PTS = [1, 3, 5]; // Tier 1 (Uncommon), Tier 2 (Epic), Tier 3 (Legendary)
+  // Decoder points (thelorr), best first
+  const DEC = [
+    { k: 'legendary', t: 'Legendary', p: 5, c: 'tl-leg' },
+    { k: 'epic', t: 'Epic', p: 3, c: 'tl-epic' },
+    { k: 'uncommon', t: 'Uncommon', p: 1, c: 'tl-unc' }
+  ];
+  const bMax = b => b.base + b.slots * 5;
+  const DEC_CAP = 999;
+
+  // counts = [tier1, tier2, tier3]. Past the slot count only the best fuses that fit are counted.
+  function fuseDefense(id, counts) {
+    const b = RAID_B[id];
+    const c = [0, 1, 2].map(i => Math.max(0, Math.floor(Number(counts && counts[i]) || 0)));
+    const used = c[0] + c[1] + c[2];
+    let left = b.slots, def = b.base;
+    for (let i = 2; i >= 0; i--) { const k = Math.min(c[i], left); def += k * FUSE_PTS[i]; left -= k; }
+    return { def, used, over: Math.max(0, used - b.slots), max: bMax(b), slots: b.slots };
+  }
+
+  // Fewest decoders that reach the target (ceil(t/5)), then the fewest points left over, then Legendary first.
+  function decoderMix(target) {
+    const t = Math.min(DEC_CAP, Math.max(0, Math.floor(Number(target) || 0)));
+    if (!t) return { legendary: 0, epic: 0, uncommon: 0, n: 0, pts: 0 };
+    const n = Math.ceil(t / 5);
+    let best = null;
+    for (let L = n; L >= 0; L--) {
+      for (let E = n - L; E >= 0; E--) {
+        const U = n - L - E, pts = 5 * L + 3 * E + U;
+        if (pts >= t && (!best || pts < best.pts)) best = { legendary: L, epic: E, uncommon: U, n, pts };
+      }
+    }
+    return best;
+  }
+  const mixShort = m => { const o = {}; for (const d of DEC) if (m[d.k]) o[d.k] = m[d.k]; return o; };
+
   RR.report.tools = () => ({
     prices: PRICES.length,
     keys: KEYS.length,
     sellExample: sellCalc({ 'Harvest Bag|Legendary': 10 }, 5, 'looty').total,
     jail: jailYears(12.6e6),
-    parse: parseMoney('2.4m')
+    parse: parseMoney('2.4m'),
+    raid: {
+      defenseExample: fuseDefense('grow', [0, 0, 9]).def, // Grow Room, 9 Tier 3 fuses: 50
+      mix: mixShort(decoderMix(25)),                     // 25 points: { legendary: 5 }
+      rendered: document.querySelectorAll('#tab-calc .tl-bd[data-b]').length
+    }
   });
 
   // ---------- small render helpers ----------
   const TIER_CLS = { Uncommon: 'tl-unc', Epic: 'tl-epic', Legendary: 'tl-leg', Exotic: 'tl-exo' };
   const tierChip = t => (t ? `<span class="chip ${TIER_CLS[t] || 'dim'} tl-tier">${esc(t)}</span>` : '');
   const head = (title, id, extra = '') => `<div class="tl-head"${id ? ` id="${id}"` : ''}><span class="lab"><span class="pn">${esc(title)}</span></span>${extra}</div>`;
+  const jumpTo = id => {
+    const el = document.getElementById(id), main = document.getElementById('main');
+    if (el && main) main.scrollTop = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop - 16;
+  };
 
   // =====================================================================
   // CALC TAB
@@ -266,6 +326,220 @@
   }
 
   // =====================================================================
+  // RAID CALCULATOR (end of the Calc tab): defense planner and decoder mix
+  // =====================================================================
+  function renderRaid(root) {
+    const R = Object.assign({ house: 'trailer', fence: 'none', grow: true, lab: false, f: {}, target: '', have: [] }, RR.store.get('tl-raid', {}));
+    if (!R.f || typeof R.f !== 'object' || Array.isArray(R.f)) R.f = {};
+    if (!Array.isArray(R.have)) R.have = [];
+    if (!HOUSES.includes(R.house)) R.house = 'trailer';
+    if (!FENCES.includes(R.fence)) R.fence = 'none';
+    R.grow = R.grow !== false;
+    R.lab = !!R.lab;
+    const save = () => RR.store.set('tl-raid', R);
+
+    const ORDER = ['trailer', 'house', 'mesh', 'metal', 'concrete', 'farm', 'grow', 'lab'];
+    const FENCE_T = { none: 'No fence', farm: 'Farm Fence', mesh: 'Mesh Fence', metal: 'Metal Fence', concrete: 'Concrete Fence' };
+    const FCLS = ['tl-c-unc', 'tl-c-epic', 'tl-c-leg'];
+    const short = id => RAID_B[id].s || RAID_B[id].t;
+
+    const bRow = id => {
+      const b = RAID_B[id], name = esc(b.t);
+      if (b.noHack) {
+        return `<div class="tl-bd" data-b="${id}"><span class="tl-nm"><span class="tl-bnm">${name}</span><small>No fuse slots</small></span>
+          <span class="tl-nohack">Can't be hacked · adds 0</span></div>`;
+      }
+      return `<div class="tl-bd" data-b="${id}">
+        <span class="tl-nm"><span class="tl-bnm">${name}</span><small>${b.slots} slots · base ${b.base}</small></span>
+        ${[0, 1, 2].map(i => `<input class="tl-fq" type="number" min="0" max="${b.slots}" step="1" inputmode="numeric" placeholder="0" data-t="${i}" aria-label="${name}: Tier ${i + 1} fuses">`).join('')}
+        <div class="tl-dl"><div class="hbar tl-dbar tl-s10" aria-hidden="true"><i></i></div><span class="tl-dv"><b data-def>${b.base}</b> / ${bMax(b)}</span></div>
+        <div class="tl-bflags"><span class="tl-used" data-used></span><span class="chip red tl-wk" hidden>Weakest</span><span class="chip red tl-ov" hidden></span></div>
+      </div>`;
+    };
+
+    root.insertAdjacentHTML('afterbegin', `<div class="btnrow tl-jump tl-cjump"><span class="cap">Jump to</span><button type="button" data-jump="tl-sell">Sell</button><button type="button" data-jump="tl-jail">Jail</button><button type="button" data-jump="tl-raid">Raid</button></div>`);
+    root.insertAdjacentHTML('beforeend', `
+      ${head('Raid calculator', 'tl-raid')}
+      <div class="plate tl-raidp">
+        <p class="sect tl-rh">Defense planner</p>
+        <div class="tl-ropts">
+          <label class="tl-f"><span class="cap">Your house</span>
+            <select id="tl-rhouse">${HOUSES.map(h => `<option value="${h}">${esc(RAID_B[h].t)}</option>`).join('')}</select></label>
+          <label class="tl-f"><span class="cap">Your fence</span>
+            <select id="tl-rfence">${FENCES.map(f => `<option value="${f}">${esc(FENCE_T[f])}</option>`).join('')}</select></label>
+        </div>
+        <div class="btnrow tl-rtg"><span class="cap">You also have</span>
+          <button type="button" id="tl-rgrow" aria-pressed="false">Grow Room</button><button type="button" id="tl-rlab" aria-pressed="false">Chem Lab</button></div>
+        <div class="tl-bd tl-fh" aria-hidden="true"><span class="tl-ch tl-fhl">Fuses fitted</span>${['T1 +1', 'T2 +3', 'T3 +5'].map((t, i) => `<span class="tl-ch ${FCLS[i]}">${t}</span>`).join('')}</div>
+        ${ORDER.map(bRow).join('')}
+        <div class="tl-rsum" role="status" aria-live="polite">
+          <p class="tl-rl"><span id="tl-rrt">To reach your grow room a raider needs</span> <b class="tl-rn" id="tl-rr">0</b> decoder points <small id="tl-rru"></small></p>
+          <p class="tl-rl">Full base: <b class="tl-rn" id="tl-rf">0</b> points <small>every building you have</small></p>
+          <p class="tl-rl tl-rwl">Weakest: <b class="r" id="tl-rw">–</b></p>
+        </div>
+        <ul class="tl-notes">
+          <li>Defense = base + 1 per Tier 1 (Uncommon) fuse + 3 per Tier 2 (Epic) + 5 per Tier 3 (Legendary). Max = base + slots × 5.</li>
+          <li>Past a building's slots, only the best fuses that fit are counted.</li>
+          <li>The Red Fuse (loot only, added Dec 1) has an unknown value, so it's not counted.</li>
+        </ul>
+      </div>
+      <p class="keep tl-tips"><span class="mk">Defense tip</span>Fuse the Grow Room and Chem Lab first. Raiders hunt Tier 2 bases that are still on a Trailer.</p>
+
+      <div class="tl-head tl-khead" id="tl-dec"><span class="lab tl-sm"><span class="pn">Decoder mix</span></span><span class="tl-kd">Uncommon 1 · Epic 3 · Legendary 5 points</span></div>
+      <div class="plate tl-decp">
+        <div class="tl-dtop">
+          <label class="tl-f"><span class="cap">Target points</span><input type="number" id="tl-dtgt" min="0" max="${DEC_CAP}" step="1" inputmode="numeric" placeholder="0"></label>
+          <div class="btnrow tl-dq"><button type="button" data-fill="route" id="tl-dfr">Grow room</button><button type="button" data-fill="full" id="tl-dff">Full base</button></div>
+        </div>
+        <div class="tl-dres" id="tl-dres" role="status" aria-live="polite"></div>
+        <div class="tl-dsub">
+          <span class="cap">Or enter what you have</span>
+          <div class="tl-dhv">${[0, 1, 2].map(i => `<label class="tl-cell"><span class="tl-ch ${FCLS[i]}">${DEC[2 - i].t}</span><input class="tl-fq" type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-have="${i}" aria-label="${DEC[2 - i].t} decoders you have"></label>`).join('')}</div>
+          <div class="tl-dtot"><span class="cap">Total</span><b id="tl-dhave">0 points</b><span class="chip" id="tl-dcmp" hidden></span></div>
+        </div>
+        <ul class="tl-notes">
+          <li>Shows the fewest decoders that reach the target, with the fewest points left over.</li>
+          <li>Barter: 3 Uncommon Decoders + $10k = 1 Epic Decoder. 1 filled Action Camera = 1 Epic Decoder.</li>
+        </ul>
+        <p class="fine tl-src">From creator videos (MetaForge "Raid &amp; Defend", Nov 25; thelorr, Nov 14) and iGame's base guide. Values can change with patches.</p>
+      </div>`);
+
+    const $ = s => root.querySelector(s);
+    const rows = {};
+    root.querySelectorAll('.tl-bd[data-b]').forEach(el => { rows[el.dataset.b] = el; });
+    const houseSel = $('#tl-rhouse'), fenceSel = $('#tl-rfence'), growBtn = $('#tl-rgrow'), labBtn = $('#tl-rlab');
+    const tgtIn = $('#tl-dtgt');
+    const haveIn = [...root.querySelectorAll('[data-have]')];
+
+    houseSel.value = R.house;
+    fenceSel.value = R.fence;
+    for (const id of ORDER) {
+      const c = R.f[id];
+      rows[id].querySelectorAll('[data-t]').forEach(el => { const v = Array.isArray(c) ? Number(c[el.dataset.t]) || 0 : 0; el.value = v > 0 ? String(v) : ''; });
+    }
+    tgtIn.value = Number(R.target) > 0 ? String(R.target) : '';
+    for (const el of haveIn) { const v = Number(R.have[el.dataset.have]) || 0; el.value = v > 0 ? String(v) : ''; }
+
+    let sums = { route: 0, full: 0 };
+
+    function raidUpdate() {
+      growBtn.setAttribute('aria-pressed', String(R.grow));
+      labBtn.setAttribute('aria-pressed', String(R.lab));
+      const present = [R.house];
+      if (R.fence !== 'none') present.push(R.fence);
+      if (R.grow) present.push('grow');
+      if (R.lab) present.push('lab');
+
+      const res = {};
+      for (const id of ORDER) {
+        const row = rows[id];
+        row.hidden = !present.includes(id);
+        row.classList.remove('tl-wkb');
+        if (RAID_B[id].noHack) continue;
+        const r = res[id] = fuseDefense(id, R.f[id]);
+        row.querySelector('[data-def]').textContent = r.def;
+        row.querySelector('.tl-dbar i').style.width = (100 * r.def / r.max) + '%';
+        row.querySelector('[data-used]').textContent = `${Math.min(r.used, r.slots)} / ${r.slots} slots used`;
+        const ov = row.querySelector('.tl-ov');
+        ov.hidden = !r.over;
+        if (r.over) ov.textContent = `Over by ${r.over}: counts the best ${r.slots}`;
+        row.querySelector('.tl-wk').hidden = true;
+        row.querySelectorAll('[data-t]').forEach(el => {
+          const on = (Number(el.value) || 0) > 0;
+          el.classList.toggle('tl-on', on && !r.over);
+          el.classList.toggle('tl-bad', on && r.over > 0);
+        });
+      }
+
+      const hack = present.filter(id => !RAID_B[id].noHack);
+      const fenceDef = RAID_B[R.fence] && !RAID_B[R.fence].noHack ? res[R.fence].def : 0;
+      const goal = R.grow ? 'grow' : R.house;
+      const goalName = R.grow ? 'grow room' : 'house';
+      sums = { route: fenceDef + res[goal].def, full: hack.reduce((s, id) => s + res[id].def, 0) };
+
+      $('#tl-rrt').textContent = `To reach your ${goalName} a raider needs`;
+      $('#tl-rr').textContent = sums.route;
+      $('#tl-rru').textContent = R.fence === 'none' ? `(${goalName} only, no fence)`
+        : R.fence === 'farm' ? `(${goalName}; a Farm Fence adds 0)` : `(fence + ${goalName})`;
+      $('#tl-rf').textContent = sums.full;
+
+      let weak = null;
+      for (const id of hack) {
+        const r = res[id];
+        if (!weak || r.def < weak.r.def || (r.def === weak.r.def && r.def / r.max < weak.r.def / weak.r.max)) weak = { id, r };
+      }
+      if (weak) {
+        rows[weak.id].classList.add('tl-wkb');
+        if (hack.length > 1) rows[weak.id].querySelector('.tl-wk').hidden = false;
+        $('#tl-rw').textContent = `${short(weak.id)} · ${weak.r.def} / ${weak.r.max}`;
+      }
+      $('#tl-dfr').textContent = `${R.grow ? 'Grow room' : 'House'} ${sums.route}`;
+      $('#tl-dff').textContent = `Full base ${sums.full}`;
+      decUpdate();
+    }
+
+    function decUpdate() {
+      const t = Math.min(DEC_CAP, Math.max(0, Math.floor(Number(R.target) || 0)));
+      tgtIn.classList.toggle('tl-bad', tgtIn.value.trim() !== '' && !(Number(tgtIn.value) >= 0));
+      const out = $('#tl-dres');
+      if (!t) {
+        out.innerHTML = '<span class="tl-dnone">Type the points you need to beat, or pick one of your totals.</span>';
+      } else {
+        const m = decoderMix(t);
+        out.innerHTML = `<span class="tl-dn">${m.n} decoder${m.n === 1 ? '' : 's'}</span>` +
+          DEC.filter(d => m[d.k]).map(d => `<span class="chip ${d.c}">${m[d.k]} × ${d.t}</span>`).join('') +
+          `<span class="tl-dpts">= ${m.pts} points${m.pts > t ? ` · ${m.pts - t} spare` : ''}</span>`;
+      }
+      const h = [0, 1, 2].map(i => Math.max(0, Math.floor(Number(R.have[i]) || 0)));
+      const tot = h[0] * 1 + h[1] * 3 + h[2] * 5;
+      for (const el of haveIn) el.classList.toggle('tl-on', (Number(el.value) || 0) > 0);
+      $('#tl-dhave').textContent = tot + (tot === 1 ? ' point' : ' points');
+      const cmp = $('#tl-dcmp');
+      cmp.hidden = !t || !tot;
+      if (t && tot) {
+        const ok = tot >= t;
+        cmp.className = ok ? 'chip' : 'chip red';
+        cmp.textContent = ok ? `Covers ${t}` : `${t - tot} short of ${t}`;
+      }
+    }
+
+    $('.tl-raidp').addEventListener('input', e => {
+      const t = e.target, row = t.closest('.tl-bd[data-b]');
+      if (!row || !t.dataset.t) return;
+      const id = row.dataset.b;
+      const c = Array.isArray(R.f[id]) ? R.f[id].slice(0, 3) : [0, 0, 0];
+      while (c.length < 3) c.push(0);
+      c[Number(t.dataset.t)] = Math.max(0, Math.floor(Number(t.value) || 0));
+      if (c.some(n => n > 0)) R.f[id] = c; else delete R.f[id];
+      save(); raidUpdate();
+    });
+    houseSel.addEventListener('change', () => { R.house = houseSel.value; save(); raidUpdate(); });
+    fenceSel.addEventListener('change', () => { R.fence = fenceSel.value; save(); raidUpdate(); });
+    growBtn.addEventListener('click', () => { R.grow = !R.grow; save(); raidUpdate(); });
+    labBtn.addEventListener('click', () => { R.lab = !R.lab; save(); raidUpdate(); });
+
+    tgtIn.addEventListener('input', () => { R.target = tgtIn.value.trim(); save(); decUpdate(); });
+    $('.tl-dq').addEventListener('click', e => {
+      const b = e.target.closest('[data-fill]');
+      if (!b) return;
+      R.target = String(sums[b.dataset.fill] || '');
+      tgtIn.value = R.target;
+      save(); decUpdate();
+    });
+    $('.tl-dhv').addEventListener('input', e => {
+      const t = e.target;
+      if (!t.dataset || t.dataset.have == null) return;
+      const h = [0, 1, 2].map(i => Math.max(0, Math.floor(Number(R.have[i]) || 0)));
+      h[Number(t.dataset.have)] = Math.max(0, Math.floor(Number(t.value) || 0));
+      R.have = h;
+      save(); decUpdate();
+    });
+    $('.tl-cjump').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if (b) jumpTo(b.dataset.jump); });
+
+    raidUpdate();
+  }
+
+  // =====================================================================
   // INFO TAB
   // =====================================================================
   function renderInfo(root) {
@@ -390,7 +664,9 @@
   }
 
   RR.module('tools', () => {
-    renderCalc(RR.$('#tab-calc'));
+    const calc = RR.$('#tab-calc');
+    renderCalc(calc);
+    renderRaid(calc);
     renderInfo(RR.$('#tab-info'));
   });
 })();

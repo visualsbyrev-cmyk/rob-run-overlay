@@ -225,4 +225,37 @@ body.compact .tabs,body.compact main{display:none}
 body.compact .cstrip{display:grid}
 body.compact .mini{visibility:hidden}
 
+/* ---- 0.4.0 additions ---- */
+/* colorblind-friendly palette (Okabe-Ito): sky blue for "good", vermillion for "danger", yellow bars */
+body.cb{--lime:#56b4e9;--limeink:#0b1d29;--red:#d55e00;--marker:#d55e00;--blue:#f0e442;--orange:#e69f00}
+body.cb .hbar i{background:var(--blue)}
+
+/* new patch notes: dot on the More tab */
+.tabs button.dot{position:relative}
+.tabs button.dot::after{content:"";position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px rgba(18,18,20,.9)}
+
+/* what's new */
+.wn{border-left:4px solid var(--lime)}
+.wn[hidden]{display:none}
+.wnh{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.wnh .sect{margin:0}
+.wnl{margin:8px 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.4;color:var(--ink)}
+.wnl li{margin:0 0 4px}
+.wnl li::marker{color:var(--lime)}
+
+/* settings extras */
+.unset{font:600 12px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.keys .kb{display:flex;gap:4px;flex:none}
+.keys dd button[data-clear]{min-width:24px;padding:0 6px}
+.cshow button{min-height:26px;padding:0 9px;font-size:12px}
+.logwarn{color:var(--orange)}
+#vsrc{flex:1 1 140px}
+
+/* compact strip: cells can be switched off */
+.cstrip{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.cstrip [data-show][hidden]{display:none}
+
+/* six tabs fit at 300px */
+.tabs button{font-size:13px;letter-spacing:.03em}
+
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}

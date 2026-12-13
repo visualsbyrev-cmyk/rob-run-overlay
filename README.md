@@ -1,27 +1,30 @@
 # Rob Run Overlay
 
-An unofficial companion window for Rob Run. It sits on top of the game in a separate window and has five tabs:
+An unofficial companion window for Rob Run. It sits on top of the game in a separate window and has six tabs:
 
 - **Wipe:** a wipe clock (enter when your server opened, or press **Now** at minute 0) and a 57-step wipe checklist that opens the phase you should be on. **New wipe** clears it, with undo.
 - **Timers:**
   - The 40-minute city timer, started with a hotkey. It turns orange at 5 minutes and red at 1, with beeps.
-  - Grow room harvest timers that adjust for the Fan, Water Pump and UV Lamp.
+  - Grow room harvest timers that adjust for the Fan, Water Pump and UV Lamp. Each room also has a farm inventory: enter your bushes by rarity to see the payout per harvest and per hour, plus last-day advice on whether to harvest or sell the bushes.
   - Chem lab reactor (by tier) and freezer timers.
   - Contraband bench timers (with or without the Label Printer).
   - Bush respawn timers for each stop on the route.
 - **Calc:**
   - A sell-run calculator: Notoriety, Fence vs Smuggler, Sales Center bonus, and splitting into safe-sized runs.
   - A jail time estimator, up to the 40-year cap.
+  - A raid calculator: your base's defense per building, and the decoders a raider needs to get in.
 - **Info:** a searchable price list (research and buy prices for plots, buildings, upgrades, cars, parts and sell prices) and a keys reference (every key and what it opens).
+- **Guide:** heist cards (what to bring, the steps, payout and risk for the Grand Hotel, bank vault, gallery egg, the Buletti and more) and a car comparison.
 - **More:**
   - A log-off checklist.
   - Your wipe history: each wipe you clear is saved, and you can add the years earned.
   - Kefir's latest patch notes from Steam.
 
 You also get:
-- Windows notifications when a timer finishes.
-- Compact mode: a thin strip with the wipe clock, city timer, next timer and next step.
-- Snapping to a screen corner, locking the position, changing the hotkeys, and auto-updates.
+- Spoken alerts ("Five minutes left in the city", "Grow room one is ready") and Windows notifications when a timer finishes.
+- An alert when Kefir posts new patch notes.
+- Compact mode: a thin strip with your choice of the wipe clock, city timer, next timer and next step.
+- Text size, colorblind-friendly colors, snapping to a screen corner, locking the position, changing the hotkeys, auto-updates and a "What's new" note after each update.
 
 Not made by or linked to Kefir. Figures are what guide creators reported in their videos (Nov to Dec 2026) plus robrun.info game data, and prices can change by server or patch. Grow, cook and respawn times aren't published by Kefir. The defaults are creator estimates, and you can edit every one of them.
 
@@ -35,6 +38,8 @@ No. Rob Run uses Easy Anti-Cheat and bans third-party changes to the game client
 - Hotkeys use Windows' standard hotkey registration (`RegisterHotKey`), not keyboard hooks.
 - It doesn't change your crosshair, cursor or any game visuals.
 - It only goes online for two things: Kefir's public patch notes from the Steam news feed (you can turn that off in settings), and checking this app's GitHub releases for updates. It never sends anything about you or your game.
+
+**One opt-in exception: the game log (beta).** In settings you can let the overlay read ROB RUN's own `Player.log` file on your PC (read-only), so the city timer starts and stops when you enter and leave Looty Bay, and a grow timer restarts when you use a grow table. It's **off by default** and should stay off until Kefir confirms it's allowed. The game may also not be writing that log at the moment.
 
 Even so, Kefir's rules are broad and they haven't said where the line is for separate apps. I'm asking Kefir to confirm the overlay is allowed. Until they answer, use it at your own risk, and no downloads are published.
 
@@ -56,8 +61,24 @@ The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected
 | Ctrl+Shift+T | Start or restart the 40-minute city timer |
 | Ctrl+Shift+X | Click-through on or off, so mouse clicks pass through to the game |
 | Ctrl+Shift+C | Compact mode on or off |
+| Not set | Start the grow room timers |
+| Not set | Start the reactor batch |
+| Not set | Start the freezer timer |
+| Not set | Start the workshop timers |
+| Not set | Tick the next checklist step |
+| Not set | Show the overlay and go to the next tab |
 
-Change any of them in settings: press **Change**, then the new combo. If another app already uses a combo, settings marks it as taken.
+Change any of them in settings: press **Change** (or **Set**), then the new combo; ✕ clears one. The newer actions start unset so they never take a combo another app needs. If another app already uses a combo, settings marks it as taken.
+
+## Spoken alerts and the ElevenLabs voice
+
+Alerts are spoken with the Windows voice until ElevenLabs clips are bundled. To make the clips with your own ElevenLabs account, run this once:
+
+```
+npm run voice
+```
+
+It asks for your API key with the typing hidden, lists your voices to pick from, and saves one MP3 per line in `src/voice/` plus `src/voice/clips.js`. Then rebuild. The key is never saved. The lines themselves are in `src/voice/lines.js`; after editing them, run `npm run voice -- --force`. ElevenLabs' free plans need attribution and are non-commercial, so check your plan before sharing the clips.
 
 ## Build from source
 
@@ -77,6 +98,7 @@ npm run dist       # build the installer and portable .exe into dist/
 - `--shot=<file.png>`: save a picture of the hidden window.
 - `--shot-tab=<wipe|timers|calc|info|more>`: pick the tab for that picture.
 - `--shot-js=<script>`: set things up before the picture.
+- `--log-file=<path>`: point the game-log reader at a test file.
 
 `npx electron scripts/make-icon.js` redraws `build/icon.png`.
 
@@ -96,7 +118,9 @@ Installed copies download the update in the background and ask the player to res
 - `preload.js`: the only bridge between the page and the app
 - `src/core.js`: shared helpers every tab uses (storage, events, timers, notifications)
 - `src/app.js`: the Wipe tab, header, compact strip and settings
-- `src/timers.js`, `src/tools.js` (Calc and Info), `src/more.js`: one file per tab, each with its own `.css`
+- `src/timers.js`, `src/tools.js` (Calc and Info), `src/guide.js`, `src/more.js`: one file per tab, each with its own `.css`
+- `src/voice/`: spoken lines (`lines.js`) and any bundled ElevenLabs clips (`clips.js` + MP3s); `scripts/make-voice.js` makes them
+- `src/whatsnew.js`: the "What's new" notes
 - `src/data.js`: the checklist. Keep item ids stable, because saved ticks are stored by id.
 - `src/prices.js`: prices and keys
 

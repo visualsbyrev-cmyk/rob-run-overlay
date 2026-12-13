@@ -1,0 +1,18 @@
+'use strict';
+// "What's new" notes, newest first. Shown once after the app updates to a version listed here.
+window.RR_WHATSNEW = [
+  { v: '0.4.0', items: [
+    'Spoken alerts for timers and the city timer (ElevenLabs voice when bundled, Windows voice otherwise).',
+    'Grow farm inventory: bush rarities per room, payout per harvest and per hour, last-day harvest-or-sell advice.',
+    'New Guide tab: heist cards (what to bring, steps, payout) and a car comparison.',
+    'Raid calculator on the Calc tab: your base defense and the decoders a raider needs.',
+    'More hotkeys: grow, reactor, freezer and bench timers, next checklist step, next tab. Set them in settings.',
+    'Patch alerts when Kefir posts new patch notes.',
+    'Comfort settings: text size, colorblind-friendly colors, and what compact mode shows.',
+    'Optional log reader that starts the city timer for you (off by default).'
+  ] },
+  { v: '0.3.0', items: [
+    'Tabs, timers, sell calculator, jail estimator, price lookup, keys, log-off checklist, wipe history and patch notes.',
+    'Compact mode, corner snap, position lock, changeable hotkeys, notifications and auto-update.'
+  ] }
+];

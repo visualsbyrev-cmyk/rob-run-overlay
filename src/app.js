@@ -16,6 +16,12 @@
 
   $('#list').innerHTML = P.map(p => `<details class="ph" id="p-${p.id}" data-p="${p.id}"><summary><span class="lab"><span class="pn">${p.name}</span></span><span class="nw" hidden>Now</span><span class="pw">${p.w}</span><span class="pc" id="pc-${p.id}"></span></summary>${p.keep ? `<p class="keep"><span class="mk">Don't sell</span>${p.keep}</p>` : ''}<ul>${p.items.map(i => `<li id="i-${i.id}"><label><input type="checkbox" data-id="${i.id}"><span class="tx"><b>${i.t}</b>${i.g ? `<em>${i.g}</em>` : ''}${i.d ? `<span class="d">${i.d}</span>` : ''}</span>${i.c ? `<span class="c">${i.c}</span>` : ''}</label></li>`).join('')}</ul></details>`).join('');
 
+  // shared with the other tabs (e.g. last-day harvest advice)
+  RR.wipe = {
+    opened: () => S.opened || '',
+    end: () => { const t = S.opened ? new Date(S.opened).getTime() : NaN; return Number.isNaN(t) ? null : t + 7 * 864e5; }
+  };
+
   const hrs = () => {
     if (!S.opened) return null;
     const t = new Date(S.opened).getTime(); // "YYYY-MM-DDTHH:mm" is local time
@@ -29,11 +35,19 @@
     if (!target) target = (P.find(p => p.items.some(i => !S.done[i.id])) || P[0] || {}).id;
     $$('.ph').forEach(d => { d.open = U.all || d.dataset.p === target; });
   }
-  function nextStep() {
+  function nextItem() {
     const now = phaseNow(hrs());
     const order = now ? [P.find(p => p.id === now), ...P] : P;
-    for (const p of order) { if (!p) continue; const i = p.items.find(x => !S.done[x.id]); if (i) return i.t; }
-    return 'Every step done';
+    for (const p of order) { if (!p) continue; const i = p.items.find(x => !S.done[x.id]); if (i) return i; }
+    return null;
+  }
+  function nextStep() { const i = nextItem(); return i ? i.t : 'Every step done'; }
+  // hotkey: tick the next step from the current phase
+  function tickNext() {
+    const i = nextItem();
+    if (!i) return;
+    S.done[i.id] = 1; save(); sync();
+    if (!RR.say('step')) RR.beep(1);
   }
 
   const W = { w: 'Set the server time', r: '', mw: 'Set server time', mr: '', sub: '', short: '–' };
@@ -193,6 +207,108 @@
   prefBox('#toast', 'toasts');
   prefBox('#showdone', 'showOnDone');
   prefBox('#pnotes', 'patchNotes');
+  prefBox('#palert', 'patchAlerts');
+  prefBox('#voice', 'voice');
+  prefBox('#autogrow', 'autoGrow');
+
+  // colorblind-friendly palette (Okabe-Ito colors instead of red/lime)
+  const applyCb = () => document.body.classList.toggle('cb', !!RR.prefs.cb);
+  prefBox('#cb', 'cb');
+  RR.on('prefs', applyCb);
+  applyCb();
+
+  // text size
+  const showZoom = v => { $('#zoom').value = String(v); $('#zoomv').textContent = v + '%'; };
+  $('#zoom').addEventListener('input', e => {
+    const v = Number(e.target.value);
+    showZoom(v);
+    RR.prefs.zoom = v / 100; RR.savePrefs();
+    if (api && api.setZoom) api.setZoom(v / 100);
+  });
+  showZoom(Math.round((Number(RR.prefs.zoom) || 1) * 100));
+
+  // spoken alerts
+  const showVol = v => { $('#vol').value = String(v); $('#volv').textContent = v + '%'; };
+  $('#vol').addEventListener('input', e => { const v = Number(e.target.value); showVol(v); RR.prefs.voiceVol = v / 100; RR.savePrefs(); });
+  showVol(Math.round((Number(RR.prefs.voiceVol) || 0) * 100));
+  $('#vtest').addEventListener('click', () => { if (!RR.prefs.voice) { RR.prefs.voice = true; $('#voice').checked = true; RR.savePrefs(); } RR.say('test'); });
+  const clipCount = Object.keys(window.RR_VOICE_CLIPS || {}).length;
+  $('#vsrc').textContent = clipCount ? `ElevenLabs voice · ${clipCount} lines` : 'Windows voice (no ElevenLabs clips bundled yet)';
+
+  // what compact mode shows
+  const applyCompactShow = () => {
+    const cs = Object.assign({ wipe: true, city: true, next: true, step: true }, RR.prefs.compactShow || {});
+    $$('#compact [data-show]').forEach(el => { el.hidden = !cs[el.dataset.show]; });
+    $$('.cshow [data-cs]').forEach(b => b.setAttribute('aria-pressed', String(!!cs[b.dataset.cs])));
+  };
+  $$('.cshow [data-cs]').forEach(b => b.addEventListener('click', () => {
+    const cs = Object.assign({ wipe: true, city: true, next: true, step: true }, RR.prefs.compactShow || {});
+    cs[b.dataset.cs] = !cs[b.dataset.cs];
+    RR.prefs.compactShow = cs; RR.savePrefs(); applyCompactShow();
+  }));
+  applyCompactShow();
+
+  // optional game-log reader (main process watches Player.log read-only while this is on)
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
+  const LOG_WORDS = { 'city:enter': 'entered the city', 'city:leave': 'left the city', 'grow:use': 'used a grow table' };
+  async function showLogStatus() {
+    const el = $('#logst');
+    if (!RR.prefs.autoLog) { el.textContent = 'Off.'; return; }
+    if (!api || !api.logStatus) { el.textContent = 'Only works in the app.'; return; }
+    const s = await api.logStatus().catch(() => null);
+    if (!s || !s.on) el.textContent = 'Starting…';
+    else if (!s.exists) el.textContent = "Can't find Player.log yet. Start Rob Run once.";
+    else if (s.lastEvent) el.textContent = `Watching. Last seen: ${LOG_WORDS[s.lastEvent.type] || s.lastEvent.type}, ${ago(s.lastEvent.at)}.`;
+    else if (!s.size) el.textContent = "Watching, but the game isn't writing its log right now, so nothing will start by itself.";
+    else el.textContent = 'Watching for the city and grow tables.';
+  }
+  const autoLog = $('#autolog');
+  autoLog.checked = !!RR.prefs.autoLog;
+  autoLog.addEventListener('change', async () => {
+    RR.prefs.autoLog = autoLog.checked; RR.savePrefs();
+    if (api && api.logWatch) await api.logWatch(autoLog.checked).catch(() => null);
+    showLogStatus();
+  });
+  if (api && api.onLog) api.onLog(ev => { if (ev && RR.prefs.autoLog) { RR.emit('log', ev); showLogStatus(); } });
+  if (api && api.logWatch && RR.prefs.autoLog) api.logWatch(true).then(showLogStatus).catch(() => null);
+  showLogStatus();
+  setInterval(() => { if (!setPanel.hidden) showLogStatus(); }, 10000);
+
+  // what's new after an update
+  const WN = window.RR_WHATSNEW || [];
+  const cmpV = (a, b) => { const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };
+  function showWhatsNew(sinceV, currentV) {
+    const list = WN.filter(e => cmpV(e.v, currentV) <= 0 && (!sinceV || cmpV(e.v, sinceV) > 0));
+    const show = list.length ? list : WN.slice(0, 1);
+    if (!show.length) return;
+    $('#wnv').textContent = show[0].v;
+    $('#wnlist').innerHTML = show.flatMap(e => e.items).map(t => `<li>${RR.esc(t)}</li>`).join('');
+    $('#whatsnew').hidden = false;
+    $('#main').scrollTop = 0;
+  }
+  $('#wnclose').addEventListener('click', () => { $('#whatsnew').hidden = true; });
+  $('#wnbtn').addEventListener('click', () => { setPanel.hidden = true; $('#setbtn').setAttribute('aria-expanded', 'false'); showWhatsNew(null, (WN[0] || {}).v || '0'); });
+
+  // patch alerts: check Steam every 30 minutes; mark the More tab until it's opened
+  const moreTab = $('#tabs [data-tab="more"]');
+  const markNew = on => { if (moreTab) moreTab.classList.toggle('dot', !!on); };
+  markNew(RR.store.get('pn-new', false));
+  async function checkPatch() {
+    if (!RR.prefs.patchNotes || !RR.prefs.patchAlerts || !api || !api.patchNotes) return;
+    const res = await api.patchNotes(true).catch(() => null);
+    if (!res || !Array.isArray(res.items) || !res.items.length) return;
+    const top = res.items.reduce((a, b) => (b.date > a.date ? b : a));
+    const seen = RR.store.get('pn-seen', 0);
+    if (!seen) { RR.store.set('pn-seen', top.date); return; } // first run: nothing to alert
+    if (top.date > seen) {
+      RR.store.set('pn-seen', top.date);
+      RR.store.set('pn-new', true); markNew(true);
+      RR.notify('New patch notes from Kefir', top.title || 'ROB RUN update', { voice: 'patch' });
+    }
+  }
+  RR.on('tab', name => { if (name === 'more') { RR.store.set('pn-new', false); markNew(false); } });
+  setTimeout(checkPatch, 20000);
+  setInterval(checkPatch, 30 * 60 * 1000);
 
   const showOpacity = v => { $('#op').value = String(v); $('#opv').textContent = v + '%'; };
   $('#op').addEventListener('input', e => {
@@ -221,16 +337,28 @@
   $$('.snap [data-snap]').forEach(b => b.addEventListener('click', () => { if (api && api.snap) api.snap(b.dataset.snap); }));
 
   // ---- hotkeys: show, and change by pressing a new combo ----
-  const KEY_INFO = { toggle: 'Show or hide the overlay', timer: 'Start or restart the city timer', click: 'Click-through on or off', compact: 'Compact mode on or off' };
+  const KEY_INFO = {
+    toggle: 'Show or hide the overlay',
+    timer: 'Start or restart the city timer',
+    click: 'Click-through on or off',
+    compact: 'Compact mode on or off',
+    grow: 'Start the grow room timers',
+    reactor: 'Start the reactor batch',
+    freezer: 'Start the freezer timer',
+    bench: 'Start the workshop timers',
+    next: 'Tick the next checklist step',
+    tab: 'Show the overlay and go to the next tab'
+  };
   let keyState = { keys: {}, registered: {} }, recording = null;
   const pretty = combo => String(combo || '').replace('CommandOrControl', 'Ctrl').split('+').filter(Boolean);
   function renderKeys() {
     $('#keys').innerHTML = Object.keys(KEY_INFO).map(name => {
       const combo = keyState.keys[name] || '';
-      const bad = keyState.registered[name] === false;
+      const bad = !!combo && keyState.registered[name] === false;
       const rec = recording === name;
-      const caps = rec ? '<kbd>Press keys…</kbd>' : pretty(combo).map(k => `<kbd>${RR.esc(k)}</kbd>`).join('');
-      return `<dt class="${rec ? 'rec' : ''}">${caps}</dt><dd${bad ? ' class="bad"' : ''}><span>${KEY_INFO[name]}${bad ? ' (taken by another app)' : ''}</span><button type="button" data-key="${name}">${rec ? 'Cancel' : 'Change'}</button></dd>`;
+      const caps = rec ? '<kbd>Press keys…</kbd>' : combo ? pretty(combo).map(k => `<kbd>${RR.esc(k)}</kbd>`).join('') : '<span class="unset">Not set</span>';
+      const clear = combo && !rec ? `<button type="button" data-clear="${name}" title="Clear">✕</button>` : '';
+      return `<dt class="${rec ? 'rec' : ''}">${caps}</dt><dd${bad ? ' class="bad"' : ''}><span>${KEY_INFO[name]}${bad ? ' (taken by another app)' : ''}</span><span class="kb">${clear}<button type="button" data-key="${name}">${rec ? 'Cancel' : combo ? 'Change' : 'Set'}</button></span></dd>`;
     }).join('') + '<dt></dt><dd><span></span><button type="button" id="keyreset">Reset all</button></dd>';
   }
   const KEYMAP = { Space: 'Space', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', Insert: 'Insert', Delete: 'Delete' };
@@ -255,6 +383,10 @@
     if (!b) return;
     if (b.id === 'keyreset') {
       if (api && api.resetHotkeys) { keyState = await api.resetHotkeys(); recording = null; keyMsg('Hotkeys reset.'); renderKeys(); }
+      return;
+    }
+    if (b.dataset.clear) {
+      if (api && api.setHotkey) { const res = await api.setHotkey(b.dataset.clear, ''); keyState = { keys: res.keys || keyState.keys, registered: res.registered || keyState.registered }; keyMsg(''); renderKeys(); }
       return;
     }
     recording = recording === b.dataset.key ? null : b.dataset.key;
@@ -305,6 +437,12 @@
     $('#quitbtn').addEventListener('click', () => api.quit());
     api.onHotkey(name => {
       if (name === 'compact') setCompact(!compact);
+      if (name === 'next') tickNext();
+      if (name === 'tab') {
+        if (compact) setCompact(false);
+        const order = $$('#tabs [data-tab]').map(b => b.dataset.tab);
+        RR.tabs.show(order[(order.indexOf(RR.tabs.current) + 1) % order.length]);
+      }
       RR.emit('hotkey', name);
     });
     api.onState(showWin);
@@ -315,6 +453,10 @@
       keyState = { keys: info.keys || {}, registered: info.registered || {} };
       renderKeys();
       $('#ver').textContent = 'v' + (info.version || '');
+      // what's new: once after the version changes (not on a first install)
+      const seenV = RR.store.get('seen-version', null);
+      if (info.version && seenV && seenV !== info.version) showWhatsNew(seenV, info.version);
+      if (info.version) RR.store.set('seen-version', info.version);
     }).catch(() => { /* keep defaults */ });
   } else {
     // plain browser preview: no window controls

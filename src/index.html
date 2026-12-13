@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="timers.css">
 <link rel="stylesheet" href="tools.css">
 <link rel="stylesheet" href="more.css">
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <header class="bar">
@@ -36,10 +37,10 @@
 
 <!-- compact mode: a thin strip with the essentials -->
 <section id="compact" class="cstrip" hidden>
-  <div class="cl"><span class="cap">Wipe</span><b id="cwipe">–</b></div>
-  <div class="cl"><span class="cap">City</span><b id="ccity">40:00</b></div>
-  <div class="cl"><span class="cap" id="cnextlbl">Next timer</span><b id="cnext">–</b></div>
-  <p id="cstep" class="cstep"></p>
+  <div class="cl" data-show="wipe"><span class="cap">Wipe</span><b id="cwipe">–</b></div>
+  <div class="cl" data-show="city"><span class="cap">City</span><b id="ccity">40:00</b></div>
+  <div class="cl" data-show="next"><span class="cap" id="cnextlbl">Next timer</span><b id="cnext">–</b></div>
+  <p id="cstep" class="cstep" data-show="step"></p>
 </section>
 
 <nav id="tabs" class="tabs" aria-label="Sections">
@@ -47,17 +48,42 @@
   <button type="button" data-tab="timers" aria-selected="false">Timers</button>
   <button type="button" data-tab="calc" aria-selected="false">Calc</button>
   <button type="button" data-tab="info" aria-selected="false">Info</button>
+  <button type="button" data-tab="guide" aria-selected="false">Guide</button>
   <button type="button" data-tab="more" aria-selected="false">More</button>
 </nav>
 
 <main id="main">
+  <section id="whatsnew" class="plate wn" hidden>
+    <div class="wnh"><span class="sect">What's new in <span id="wnv"></span></span><button id="wnclose" type="button" class="lime">Got it</button></div>
+    <ul id="wnlist" class="wnl"></ul>
+  </section>
+
   <section id="settings" class="plate settings" hidden>
     <label for="op" class="lrow"><span class="cap">Opacity</span> <output id="opv">94%</output></label>
     <input type="range" id="op" min="35" max="100" step="1" value="94">
+    <label for="zoom" class="lrow"><span class="cap">Text size</span> <output id="zoomv">100%</output></label>
+    <input type="range" id="zoom" min="80" max="140" step="5" value="100">
+    <label class="chk"><input type="checkbox" id="cb"> Colorblind-friendly colors</label>
     <label class="chk"><input type="checkbox" id="snd"> Sounds (city timer and other timers)</label>
     <label class="chk"><input type="checkbox" id="toast"> Windows notifications when a timer finishes</label>
     <label class="chk"><input type="checkbox" id="showdone"> Bring the overlay back when a timer finishes</label>
     <label class="chk"><input type="checkbox" id="pnotes"> Load Kefir's patch notes from Steam</label>
+    <label class="chk"><input type="checkbox" id="palert"> Alert me when Kefir posts new patch notes</label>
+
+    <span class="cap">Spoken alerts</span>
+    <label class="chk"><input type="checkbox" id="voice"> Speak alerts (city timer, grow rooms, lab, benches, patches)</label>
+    <label for="vol" class="lrow"><span class="cap">Voice volume</span> <output id="volv">90%</output></label>
+    <input type="range" id="vol" min="0" max="100" step="5" value="90">
+    <div class="btnrow"><button id="vtest" type="button">Test voice</button><span id="vsrc" class="sub"></span></div>
+
+    <span class="cap">Compact mode shows</span>
+    <div class="btnrow cshow">
+      <button type="button" data-cs="wipe" aria-pressed="true">Wipe</button>
+      <button type="button" data-cs="city" aria-pressed="true">City</button>
+      <button type="button" data-cs="next" aria-pressed="true">Next timer</button>
+      <button type="button" data-cs="step" aria-pressed="true">Next step</button>
+    </div>
+
     <span class="cap">Window</span>
     <div class="btnrow">
       <button id="ctbtn" type="button">Click-through on</button>
@@ -73,7 +99,14 @@
     <span class="cap">Hotkeys</span>
     <dl id="keys" class="keys"></dl>
     <p id="keymsg" class="sub" hidden></p>
-    <div class="btnrow"><button id="updcheck" type="button">Check for updates</button><span id="ver" class="sub"></span></div>
+
+    <span class="cap">Game log (beta)</span>
+    <label class="chk"><input type="checkbox" id="autolog"> Start and stop the city timer from the game's log</label>
+    <label class="chk"><input type="checkbox" id="autogrow"> Restart a grow timer when you use a grow table</label>
+    <p class="fine logwarn">Off by default. Only turn it on once Kefir confirms it's allowed. It reads ROB RUN's own Player.log on your PC, read-only, and nothing else.</p>
+    <p id="logst" class="sub"></p>
+
+    <div class="btnrow"><button id="updcheck" type="button">Check for updates</button><button id="wnbtn" type="button">What's new</button><span id="ver" class="sub"></span></div>
     <p class="fine">A separate window only. It never reads, injects into or changes Rob Run. Run the game in borderless windowed mode so this can sit on top.</p>
   </section>
 
@@ -106,14 +139,19 @@
   <section id="tab-timers" class="tab" hidden></section>
   <section id="tab-calc" class="tab" hidden></section>
   <section id="tab-info" class="tab" hidden></section>
+  <section id="tab-guide" class="tab" hidden></section>
   <section id="tab-more" class="tab" hidden></section>
 </main>
 
 <script src="core.js"></script>
+<script src="voice/lines.js"></script>
+<script src="voice/clips.js"></script>
+<script src="whatsnew.js"></script>
 <script src="data.js"></script>
 <script src="prices.js"></script>
 <script src="timers.js"></script>
 <script src="tools.js"></script>
+<script src="guide.js"></script>
 <script src="more.js"></script>
 <script src="app.js"></script>
 </body>

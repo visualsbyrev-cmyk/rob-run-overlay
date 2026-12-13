@@ -9,6 +9,10 @@
 /* city timer extras */
 .timer.warn #tnote{color:var(--orange)}
 #tm-city .tl .cap{white-space:nowrap}
+.tm-cfoot{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}
+.tm-cfoot .sub{flex:1 1 150px}
+.chip.tm-auto{margin-left:auto;padding:3px 6px;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.chip.tm-auto[hidden]{display:none}
 
 /* timer cards (grow rooms, reactors, freezer, workshops) */
 .tm-card{display:flex;flex-direction:column;gap:8px;border-left:4px solid rgba(255,255,255,.2)}
@@ -35,6 +39,28 @@
 .tm-tg[aria-pressed=true] small{opacity:.85}
 .tm-tg.tm-wide{flex-direction:row;justify-content:space-between;gap:8px;min-height:32px;padding:0 10px;text-align:left}
 .tm-tg.tm-wide small{overflow:hidden;text-overflow:ellipsis}
+
+/* grow farm: bush inventory, payout and last-day advice inside each grow room card */
+.tm-farm{display:flex;flex-direction:column;gap:7px;margin-top:3px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.18)}
+.tm-fh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tm-cnt{font:700 italic 15px/1 var(--cond);font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.tm-cnt.tm-full{color:var(--lime)}
+.tm-bq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tm-bqf{display:flex;flex-direction:column;gap:4px}
+.tm-bqf span{align-self:flex-start;padding:3px 5px;border-radius:3px;font:700 11.5px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase}
+.tm-unc span{background:#5fbf62;color:#0f1d0f}
+.tm-epic span{background:#9b5cf0;color:#fff}
+.tm-leg span{background:#f2a92e;color:#21160a}
+.tm-bqf input{text-align:center;padding:4px 2px}
+.tm-pay{display:flex;flex-direction:column;gap:5px}
+.tm-pay[hidden]{display:none}
+.tm-pay .chip{font-variant-numeric:tabular-nums}
+.tm-adv{display:flex;flex-direction:column;gap:3px;margin:0;padding:6px 9px;border-left:3px solid rgba(255,255,255,.3);border-radius:0 4px 4px 0;background:rgba(255,255,255,.05)}
+.tm-adv[hidden]{display:none}
+.tm-adv b{font:700 italic 14px/1.15 var(--cond);text-transform:uppercase;letter-spacing:.01em}
+.tm-adv small{color:var(--mut);font-size:12px;line-height:1.3}
+.tm-adv.tm-hot{border-left-color:var(--orange);background:rgba(255,155,48,.14)}
+.tm-adv.tm-hot b{color:var(--orange);font-size:15.5px}
 
 .tm-add{width:100%;margin:0 0 10px;border-style:dashed;color:var(--mut)}
 .tm-add:hover{color:var(--ink)}

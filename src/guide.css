@@ -1,0 +1,78 @@
+/* Guide tab (guide.js): heist cards and car comparison. Builds on style.css: .plate, .lab, .chip, .hbar, .cap, .fine. */
+#tab-guide [hidden]{display:none !important}
+
+/* jump row and section titles (taped paper labels) */
+.gd-jump{margin:0 0 4px}
+.gd-jump .cap{margin-right:2px}
+.gd-jump button{min-height:26px;font-size:12px;padding:0 10px}
+.gd-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:22px 0 12px}
+.gd-jump + .gd-head{margin-top:14px}
+.gd-end{margin-left:auto;min-height:24px;padding:0 8px;font-size:12px}
+.gd-foot{margin:2px 2px 0;line-height:1.35}
+
+/* ---------- heist cards ---------- */
+.gd-h{padding:0;border-left:4px solid rgba(255,255,255,.2)}
+.gd-h.gd-r-low{border-left-color:var(--blue)}
+.gd-h.gd-r-medium{border-left-color:var(--orange)}
+.gd-h.gd-r-high{border-left-color:var(--red)}
+.gd-h summary{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 12px;gap:7px 8px;align-items:center;padding:10px 12px 10px 11px;cursor:pointer;user-select:none}
+.gd-h summary::-webkit-details-marker{display:none}
+.gd-h summary::after{content:"";grid-column:2;grid-row:1;justify-self:end;border-left:6px solid var(--mut);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s}
+.gd-h[open] summary::after{transform:rotate(90deg)}
+.gd-h summary:hover::after{border-left-color:var(--ink)}
+.gd-hn{grid-column:1;grid-row:1;font:800 italic 19px/1.05 var(--cond);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:break-word}
+.gd-chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.gd-chips .chip{font-size:12px;padding:3px 6px}
+.chip.gd-risk-low{background:var(--blue);color:#fff}
+.chip.gd-risk-medium{background:var(--orange);color:#22160a}
+.chip.gd-risk-high{background:var(--red);color:#fff}
+.gd-hb{display:flex;flex-direction:column;gap:10px;margin:0 12px 0 11px;padding:10px 0 10px;border-top:1px solid rgba(255,255,255,.09)}
+.gd-sec .cap{display:block;margin-bottom:5px}
+.gd-list{margin:0;padding:0 0 0 16px;font-size:13px;line-height:1.38;overflow-wrap:break-word}
+.gd-list li{margin:0 0 4px}
+.gd-list li:last-child{margin-bottom:0}
+.gd-list li::marker{color:var(--red)}
+ol.gd-steps{list-style:none;padding:0;counter-reset:gd-st}
+ol.gd-steps li{position:relative;padding-left:22px;counter-increment:gd-st}
+ol.gd-steps li::before{content:counter(gd-st);position:absolute;left:0;top:-1px;width:16px;text-align:center;font:800 italic 17px/1.1 var(--cond);color:var(--red)}
+.gd-p{margin:0;font-size:13px;line-height:1.38}
+.gd-src{padding-top:8px;border-top:1px solid rgba(255,255,255,.09)}
+
+/* ---------- car comparison ---------- */
+.gd-ctl{display:grid;grid-template-columns:minmax(110px,150px) minmax(0,1fr);gap:8px 10px;align-items:end}
+.gd-f{display:flex;flex-direction:column;gap:4px}
+.gd-f select{font-size:13px;padding:4px 6px}
+.gd-filt{display:flex;flex-wrap:wrap;gap:4px}
+.gd-filt button{flex:1 1 auto;min-height:30px;padding:0 6px;font-size:12px;letter-spacing:.04em}
+.gd-filt button[aria-pressed=true]{background:var(--lime);color:var(--limeink);border-color:var(--lime)}
+.gd-car{display:flex;flex-direction:column;gap:8px}
+.gd-ctop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.gd-cn{flex:1 1 130px;font:800 italic 19px/1.05 var(--cond);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:break-word}
+.gd-cchips{display:flex;gap:4px;margin-left:auto}
+.gd-cchips .chip{font-size:12px;padding:3px 6px}
+.chip.gd-t1{background:rgba(255,255,255,.13);color:var(--ink)}
+.chip.gd-t2{background:var(--blue);color:#fff}
+.chip.gd-t3{background:#f2a92e;color:#21160a}
+.chip.gd-air{background:var(--paper);color:#1d1c1a}
+/* red marker stamp, like the checklist's "new" badge */
+.gd-pick{flex:none;font:400 13px/1 var(--hand);color:var(--red);border:2px solid var(--red);border-radius:50%;padding:4px 8px 3px;transform:rotate(-6deg);white-space:nowrap}
+.gd-stats{display:grid;grid-template-columns:72px minmax(0,1fr) 26px;gap:6px 8px;align-items:center}
+.gd-stats b{font:800 italic 18px/1 var(--cond);text-align:right;font-variant-numeric:tabular-nums}
+.hbar.gd-bar{height:11px}
+.hbar.gd-bar i{background:var(--lime)}
+.hbar.gd-bar.gd-trunk i{background:var(--blue)}
+.hbar.gd-s12::after{background:repeating-linear-gradient(90deg,transparent 0 calc(100% / 12 - 2px),rgba(18,18,20,.95) calc(100% / 12 - 2px) calc(100% / 12))}
+.gd-cmeta{margin:0;color:var(--mut);font-size:12px;line-height:1.35}
+.gd-cnote{margin:0;font-size:13px;line-height:1.38}
+.gd-noinv{margin:0;font:700 italic 15px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.02em;color:var(--orange)}
+.gd-goto{min-height:24px;padding:0 8px;margin-left:4px;font-size:12px;vertical-align:1px}
+.gd-notes{margin:0;padding:0 0 0 16px;color:var(--mut);font-size:12px;line-height:1.38}
+.gd-notes li{margin:0 0 3px}
+.gd-notes li::marker{color:var(--red)}
+.gd-cfoot .gd-src{margin-top:8px}
+
+@media (max-width:330px){
+  .gd-ctl{grid-template-columns:minmax(0,1fr)}
+  .gd-stats{grid-template-columns:66px minmax(0,1fr) 24px}
+}
+@media (prefers-reduced-motion:reduce){.gd-h summary::after{transition:none}}

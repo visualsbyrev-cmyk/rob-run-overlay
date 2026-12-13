@@ -16,11 +16,18 @@ const APP_ID = (pkg.build && pkg.build.appId) || 'io.github.robrunoverlay';
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID); // needed for Windows notifications
 
 // Hotkeys go through Windows' RegisterHotKey (Electron globalShortcut): no keyboard hooks.
+// '' = not set. The newer actions start unset so they never steal a combo another app uses.
 const DEFAULT_KEYS = {
   toggle: 'CommandOrControl+Shift+Space',
   timer: 'CommandOrControl+Shift+T',
   click: 'CommandOrControl+Shift+X',
-  compact: 'CommandOrControl+Shift+C'
+  compact: 'CommandOrControl+Shift+C',
+  grow: '',
+  reactor: '',
+  freezer: '',
+  bench: '',
+  next: '',
+  tab: ''
 };
 let KEYS = { ...DEFAULT_KEYS };
 const registered = {};
@@ -156,6 +163,7 @@ function createWindow() {
   win.on('moved', saveBoundsSoon);
   win.on('resized', saveBoundsSoon);
   win.on('closed', () => { win = null; });
+  win.webContents.on('did-finish-load', () => { if (win) win.webContents.setZoomFactor(clampZoom(cfg.zoom)); });
 
   // The overlay never navigates or opens other windows; https links open in the browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -169,24 +177,38 @@ function createWindow() {
 }
 
 // ---- hotkeys ----
+const toRenderer = name => () => send('overlay:hotkey', name);
 const ACTIONS = {
   toggle: toggleVisible,
-  timer: () => send('overlay:hotkey', 'timer'),
+  timer: toRenderer('timer'),
   click: () => setClickThrough(!clickThrough),
-  compact: () => send('overlay:hotkey', 'compact')
+  compact: toRenderer('compact'),
+  grow: toRenderer('grow'),
+  reactor: toRenderer('reactor'),
+  freezer: toRenderer('freezer'),
+  bench: toRenderer('bench'),
+  next: toRenderer('next'),
+  tab: () => { showOverlay(); send('overlay:hotkey', 'tab'); }
 };
 function registerKeys() {
   globalShortcut.unregisterAll();
   for (const name of Object.keys(ACTIONS)) {
+    if (!KEYS[name]) { registered[name] = null; continue; } // not set
     try { registered[name] = globalShortcut.register(KEYS[name], ACTIONS[name]); } catch { registered[name] = false; }
   }
 }
 const keyState = ok => ({ ok, keys: { ...KEYS }, registered: { ...registered } });
 ipcMain.handle('overlay:setHotkey', (_e, name, accel) => {
-  if (!ACTIONS[name] || typeof accel !== 'string' || !accel || accel.length > 60) return { ...keyState(false), error: 'That combo is not valid.' };
-  if (Object.keys(KEYS).some(n => n !== name && KEYS[n] === accel)) return { ...keyState(false), error: 'Another overlay hotkey already uses that combo.' };
+  if (!ACTIONS[name] || typeof accel !== 'string' || accel.length > 60) return { ...keyState(false), error: 'That combo is not valid.' };
   const old = KEYS[name];
-  try { if (globalShortcut.isRegistered(old)) globalShortcut.unregister(old); } catch { /* ignore */ }
+  if (!accel) { // clear
+    try { if (old && globalShortcut.isRegistered(old)) globalShortcut.unregister(old); } catch { /* ignore */ }
+    KEYS[name] = ''; registered[name] = null;
+    cfg.keys = { ...KEYS }; writeCfg();
+    return keyState(true);
+  }
+  if (Object.keys(KEYS).some(n => n !== name && KEYS[n] === accel)) return { ...keyState(false), error: 'Another overlay hotkey already uses that combo.' };
+  try { if (old && globalShortcut.isRegistered(old)) globalShortcut.unregister(old); } catch { /* ignore */ }
   let ok = false;
   try { ok = globalShortcut.register(accel, ACTIONS[name]); } catch { ok = false; }
   if (ok) {
@@ -196,7 +218,7 @@ ipcMain.handle('overlay:setHotkey', (_e, name, accel) => {
     writeCfg();
     return keyState(true);
   }
-  try { registered[name] = globalShortcut.register(old, ACTIONS[name]); } catch { registered[name] = false; }
+  if (old) { try { registered[name] = globalShortcut.register(old, ACTIONS[name]); } catch { registered[name] = false; } } else registered[name] = null;
   return { ...keyState(false), error: 'Windows or another app already uses that combo. Try another.' };
 });
 ipcMain.handle('overlay:resetHotkeys', () => {
@@ -298,6 +320,76 @@ async function checkUpdate() {
 ipcMain.handle('overlay:checkUpdate', () => checkUpdate());
 ipcMain.on('overlay:installUpdate', () => { if (updater && upd.status === 'ready') updater.quitAndInstall(); });
 
+// ---- text size ----
+const clampZoom = v => (Number.isFinite(v) ? Math.min(1.4, Math.max(0.8, v)) : 1);
+ipcMain.on('overlay:zoom', (_e, v) => {
+  cfg.zoom = clampZoom(Number(v));
+  writeCfg();
+  if (win) win.webContents.setZoomFactor(cfg.zoom);
+});
+
+// ---- optional game-log reader (off unless the player turns it on) ----
+// Opens ROB RUN's own Player.log READ-ONLY and looks for three kinds of line. It never touches the game process.
+const os = require('os');
+// --log-file=<path> (self-test only) points the reader at a fake log
+const LOG_FILE = (SMOKE && argVal('--log-file')) || path.join(os.homedir(), 'AppData', 'LocalLow', 'Kefir', 'ROB RUN', 'Player.log');
+const LOG_RULES = [
+  { re: /Init role: (citizen|criminal|police|cop)\b/i, type: 'city:enter' },
+  { re: /Init role: (settler|hubber|clan_battle_member)\b/i, type: 'city:leave' },
+  { re: /Use target: garden_bed\b/, type: 'grow:use', gap: 60 * 1000 }
+];
+const logW = { on: false, timer: null, pos: 0, partial: '', last: {}, lastEvent: null, size: 0, exists: false };
+function logParse(text) {
+  const lines = (logW.partial + text).split(/\r?\n/);
+  logW.partial = lines.pop() || '';
+  for (const line of lines) {
+    for (const r of LOG_RULES) {
+      if (!r.re.test(line)) continue;
+      const now = Date.now();
+      if (r.gap && logW.last[r.type] && now - logW.last[r.type] < r.gap) continue;
+      logW.last[r.type] = now;
+      logW.lastEvent = { type: r.type, at: now };
+      send('overlay:log', logW.lastEvent);
+    }
+  }
+}
+function logPoll() {
+  fs.stat(LOG_FILE, (err, st) => {
+    if (!logW.on) return;
+    if (err) { logW.exists = false; logW.size = 0; return; }
+    logW.exists = true;
+    if (st.size < logW.pos) { logW.pos = 0; logW.partial = ''; } // new game session started a fresh log
+    logW.size = st.size;
+    if (st.size === logW.pos) return;
+    const len = Math.min(st.size - logW.pos, 4 * 1024 * 1024);
+    fs.open(LOG_FILE, 'r', (oe, fd) => {
+      if (oe) return;
+      const buf = Buffer.alloc(len);
+      fs.read(fd, buf, 0, len, logW.pos, (re, n) => {
+        fs.close(fd, () => {});
+        if (re || !logW.on) return;
+        logW.pos += n;
+        logParse(buf.toString('utf8', 0, n));
+      });
+    });
+  });
+}
+function setLogWatch(on) {
+  logW.on = !!on;
+  clearInterval(logW.timer);
+  logW.timer = null;
+  if (logW.on) {
+    try { const st = fs.statSync(LOG_FILE); logW.exists = true; logW.size = st.size; logW.pos = st.size; } // only lines written from now on
+    catch { logW.exists = false; logW.size = 0; logW.pos = 0; }
+    logW.partial = '';
+    logW.timer = setInterval(logPoll, 1000);
+  }
+  return logStatus();
+}
+const logStatus = () => ({ on: logW.on, exists: logW.exists, size: logW.size, lastEvent: logW.lastEvent });
+ipcMain.handle('overlay:logWatch', (_e, on) => setLogWatch(on));
+ipcMain.handle('overlay:logStatus', () => logStatus());
+
 // ---- window controls ----
 ipcMain.on('overlay:hide', () => { if (win) win.hide(); });
 ipcMain.on('overlay:show', showOverlay);
@@ -319,6 +411,7 @@ ipcMain.handle('overlay:info', () => ({
   clickThrough,
   locked: !!cfg.locked,
   compact: !!cfg.compact,
+  zoom: clampZoom(cfg.zoom),
   version: app.getVersion(),
   portable: PORTABLE,
   updates: UPD_ON
@@ -329,6 +422,14 @@ function smoke() {
   const errors = [];
   const wc = win.webContents;
   wc.setBackgroundThrottling(false);
+  wc.setAudioMuted(true); // tests must never make a sound
+  // the Windows voice ignores the mute, so silence speech and the beep/voice prefs before anything runs
+  wc.on('dom-ready', () => {
+    wc.executeJavaScript(`(() => {
+      if (window.speechSynthesis) { window.speechSynthesis.speak = () => {}; }
+      if (window.RR && RR.prefs) { RR.prefs.sound = false; RR.prefs.voice = false; }
+    })(); void 0`).catch(() => {});
+  });
   wc.on('console-message', e => {
     if (e.level === 'error') errors.push(String(e.message));
   });
@@ -396,7 +497,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     cfg = readCfg();
     if (cfg.keys && typeof cfg.keys === 'object') {
-      for (const n of Object.keys(DEFAULT_KEYS)) if (typeof cfg.keys[n] === 'string' && cfg.keys[n]) KEYS[n] = cfg.keys[n];
+      for (const n of Object.keys(DEFAULT_KEYS)) if (typeof cfg.keys[n] === 'string') KEYS[n] = cfg.keys[n];
     }
     createWindow();
     registerKeys();
