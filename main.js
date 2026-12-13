@@ -251,8 +251,10 @@ async function patchNotes(force) {
 ipcMain.handle('overlay:patchNotes', (_e, force) => patchNotes(!!force));
 
 // ---- updates from this app's GitHub releases ----
+// electron-builder strips "build" from the packaged package.json, so the repo is named here too.
+const UPDATE_REPO = { owner: 'visualsbyrev-cmyk', repo: 'rob-run-overlay' };
 const pub = pkg.build && pkg.build.publish;
-const UPD = pub && pub.provider === 'github' ? { owner: pub.owner, repo: pub.repo } : null;
+const UPD = pub && pub.provider === 'github' ? { owner: pub.owner, repo: pub.repo } : UPDATE_REPO;
 const UPD_ON = !!(UPD && UPD.owner && UPD.repo && !/^YOUR_/i.test(UPD.owner));
 const PORTABLE = !!process.env.PORTABLE_EXECUTABLE_DIR;
 let upd = { status: UPD_ON ? 'idle' : 'not-configured', current: app.getVersion() };
@@ -360,7 +362,8 @@ function smoke() {
           const tab = argVal('--shot-tab');
           if (tab) await wc.executeJavaScript(`window.RR && RR.tabs.show(${JSON.stringify(tab)})`);
           const js = argVal('--shot-js'); // optional extra setup script for a screenshot
-          if (js) { try { await wc.executeJavaScript(js); } catch (err) { errors.push('shot-js: ' + err.message); } }
+          // runs as a user gesture, so it can open a dropdown (showPicker) for a picture
+          if (js) { try { await wc.executeJavaScript(js + '\n;void 0', true); } catch (err) { errors.push('shot-js: ' + err.message); } }
           await new Promise(r => setTimeout(r, 1200));
           const at = argVal('--shot-at');
           if (at) await wc.executeJavaScript(`(() => { const el = document.getElementById(${JSON.stringify(at)}); if (el) document.getElementById('main').scrollTop = el.offsetTop - 8; })()`);

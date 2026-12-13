@@ -170,6 +170,24 @@ input[type=number],input[type=search],input[type=text],select{font:500 14px var(
   background:rgba(255,255,255,.06);color:var(--ink);min-height:30px;width:100%;color-scheme:dark}
 input[type=number]{font-variant-numeric:tabular-nums}
 select option{background:#222;color:var(--ink)}
+
+/* dropdowns: fully restyled (Chromium customizable select), so the open list matches too */
+select,::picker(select){appearance:base-select}
+select{display:flex;align-items:center;gap:8px;font:700 italic 14px/1 var(--cond);text-transform:uppercase;letter-spacing:.03em;
+  background:rgba(18,18,20,.82);border:1px solid rgba(255,255,255,.22);border-radius:4px;color:var(--ink);padding:0 10px;cursor:pointer}
+select:hover{border-color:rgba(255,255,255,.55)}
+select:open{border-color:var(--lime)}
+select::picker-icon{color:var(--lime);transition:rotate .15s}
+select:open::picker-icon{rotate:180deg}
+::picker(select){margin-top:4px;padding:4px;background:rgba(20,20,22,.98);border:1px solid rgba(255,255,255,.22);border-radius:5px;
+  box-shadow:0 10px 24px rgba(0,0,0,.55);color:var(--ink)}
+select option{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:3px;background:transparent;color:var(--ink);
+  font:700 italic 14px/1.15 var(--cond);text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
+select option:hover,select option:focus-visible{background:rgba(255,255,255,.12);outline:none}
+select option:checked{background:var(--lime);color:var(--limeink)}
+select option::checkmark{content:"";width:9px;height:5px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-1px) rotate(-45deg)}
+select option:not(:checked)::checkmark{visibility:hidden}
+@media (prefers-reduced-motion:reduce){select::picker-icon{transition:none}}
 .big.lime-t{color:var(--lime)}
 .ok{color:var(--lime)}
 
