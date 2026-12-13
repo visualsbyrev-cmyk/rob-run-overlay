@@ -167,7 +167,7 @@ function createWindow() {
 
   // The overlay never navigates or opens other windows; https links open in the browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    if (/^https:\/\//.test(url) || (wdg.server && url === widgetUrl())) shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', e => e.preventDefault());
@@ -390,6 +390,86 @@ const logStatus = () => ({ on: logW.on, exists: logW.exists, size: logW.size, la
 ipcMain.handle('overlay:logWatch', (_e, on) => setLogWatch(on));
 ipcMain.handle('overlay:logStatus', () => logStatus());
 
+// ---- stream widget for OBS (off unless the player turns it on) ----
+// A tiny read-only web server on 127.0.0.1 only. It serves the widget page and the overlay's
+// current timers (pushed from the overlay window); nothing can be changed through it.
+const http = require('http');
+const WIDGET_DIR = path.join(__dirname, 'src', 'widget');
+const FONT_DIR = path.join(__dirname, 'src', 'fonts');
+const WIDGET_FILES = { '/widget': ['widget.html', 'text/html; charset=utf-8'], '/widget.css': ['widget.css', 'text/css; charset=utf-8'], '/widget.js': ['widget.js', 'text/javascript; charset=utf-8'] };
+const wdg = { server: null, port: 0, error: '', clients: new Set(), state: null };
+const widgetUrl = () => (wdg.server ? `http://127.0.0.1:${wdg.port}/widget` : '');
+const widgetStatus = () => ({ on: !!wdg.server, port: wdg.port || (cfg.widget && cfg.widget.port) || 47831, url: widgetUrl(), error: wdg.error, clients: wdg.clients.size });
+function widgetHandler(req, res) {
+  const host = String(req.headers.host || '');
+  // refuse anything not addressed to this machine (blocks DNS-rebinding tricks)
+  if (!new RegExp(`^(127\\.0\\.0\\.1|localhost):${wdg.port}$`).test(host) || req.method !== 'GET') { res.writeHead(403).end(); return; }
+  const url = String(req.url || '/').split('?')[0];
+  const head = type => ({ 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  if (url === '/' ) { res.writeHead(302, { Location: '/widget' }).end(); return; }
+  if (url === '/events') {
+    res.writeHead(200, { ...head('text/event-stream'), Connection: 'keep-alive' });
+    res.write('retry: 2000\n\n');
+    if (wdg.state) res.write(`data: ${JSON.stringify(wdg.state)}\n\n`);
+    wdg.clients.add(res);
+    req.on('close', () => wdg.clients.delete(res));
+    return;
+  }
+  if (url === '/state') { res.writeHead(200, head('application/json')).end(JSON.stringify(wdg.state || {})); return; }
+  const file = WIDGET_FILES[url];
+  const font = /^\/fonts\/([a-z0-9-]+\.woff2)$/.exec(url);
+  const target = file ? path.join(WIDGET_DIR, file[0]) : font ? path.join(FONT_DIR, font[1]) : null;
+  if (!target) { res.writeHead(404).end(); return; }
+  fs.readFile(target, (err, buf) => {
+    if (err) { res.writeHead(404).end(); return; }
+    res.writeHead(200, head(file ? file[1] : 'font/woff2')).end(buf);
+  });
+}
+function widgetStop() {
+  for (const c of wdg.clients) { try { c.end(); } catch { /* gone */ } }
+  wdg.clients.clear();
+  if (wdg.server) { try { wdg.server.close(); } catch { /* closed */ } }
+  wdg.server = null;
+}
+function widgetStart(port) {
+  return new Promise(resolve => {
+    widgetStop();
+    wdg.error = '';
+    const p = Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 47831;
+    const srv = http.createServer(widgetHandler);
+    srv.once('error', err => { wdg.server = null; wdg.error = err.code === 'EADDRINUSE' ? `Port ${p} is busy. Pick another port.` : String(err.message); resolve(widgetStatus()); });
+    srv.listen(p, '127.0.0.1', () => { wdg.server = srv; wdg.port = p; resolve(widgetStatus()); });
+  });
+}
+ipcMain.handle('overlay:widget', async (_e, on, port) => {
+  cfg.widget = { on: !!on, port: Number.isInteger(port) ? port : ((cfg.widget && cfg.widget.port) || 47831) };
+  writeCfg();
+  if (on) return widgetStart(cfg.widget.port);
+  widgetStop();
+  return widgetStatus();
+});
+ipcMain.handle('overlay:widgetStatus', () => widgetStatus());
+// the overlay window sends its current timers about once a second; only plain strings and numbers go out
+const cleanStr = (v, n = 80) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+ipcMain.on('overlay:widgetState', (_e, s) => {
+  if (!wdg.server || !s || typeof s !== 'object') return;
+  const pick = o => (o && typeof o === 'object' ? o : {});
+  const show = pick(pick(s.opts).show);
+  wdg.state = {
+    wipe: { a: cleanStr(pick(s.wipe).a), b: cleanStr(pick(s.wipe).b) },
+    city: { text: cleanStr(pick(s.city).text, 12), cls: /^(warn|danger)$/.test(pick(s.city).cls) ? pick(s.city).cls : '', frac: Math.min(1, Math.max(0, Number(pick(s.city).frac) || 0)), on: !!pick(s.city).on },
+    next: { label: cleanStr(pick(s.next).label, 40), text: cleanStr(pick(s.next).text, 12) },
+    step: cleanStr(s.step, 120),
+    opts: {
+      show: { wipe: show.wipe !== false, city: show.city !== false, next: show.next !== false, step: show.step !== false },
+      layout: pick(s.opts).layout === 'stack' ? 'stack' : 'row',
+      scale: Math.min(2.5, Math.max(0.6, Number(pick(s.opts).scale) || 1))
+    }
+  };
+  const msg = `data: ${JSON.stringify(wdg.state)}\n\n`;
+  for (const c of wdg.clients) { try { c.write(msg); } catch { wdg.clients.delete(c); } }
+});
+
 // ---- window controls ----
 ipcMain.on('overlay:hide', () => { if (win) win.hide(); });
 ipcMain.on('overlay:show', showOverlay);
@@ -478,12 +558,14 @@ function smoke() {
       }
       const out = { ok: !!page && errors.length === 0, page, errors, hotkeys: registered };
       process.stdout.write('SMOKE ' + JSON.stringify(out) + '\n');
-      app.exit(out.ok ? 0 : 1);
+      // --smoke-hold=<ms>: stay alive a while (e.g. to test the stream widget from outside)
+      const hold = Math.min(120000, Math.max(0, Number(argVal('--smoke-hold')) || 0));
+      setTimeout(() => app.exit(out.ok ? 0 : 1), hold);
     }, 1500);
   });
 }
 
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => { globalShortcut.unregisterAll(); widgetStop(); });
 app.on('window-all-closed', () => app.quit());
 
 if (!SMOKE && !app.requestSingleInstanceLock()) {
@@ -501,6 +583,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
     }
     createWindow();
     registerKeys();
+    if (!SMOKE && cfg.widget && cfg.widget.on) widgetStart(cfg.widget.port);
     if (SMOKE) smoke();
     else if (UPD_ON && app.isPackaged) setTimeout(() => { checkUpdate(); }, 8000);
   });

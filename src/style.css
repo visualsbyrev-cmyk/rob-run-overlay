@@ -251,6 +251,15 @@ body.cb .hbar i{background:var(--blue)}
 .logwarn{color:var(--orange)}
 #vsrc{flex:1 1 140px}
 
+/* stream widget settings */
+.wdg{display:flex;flex-direction:column;gap:8px}
+.wdg[hidden]{display:none}
+.wdgrow code{flex:1 1 100%;font:600 12.5px/1.3 Consolas,monospace;color:var(--lime);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);
+  border-radius:4px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wdgrow button{min-height:28px;font-size:12px}
+.wdg .lrow{gap:10px}
+.wdg .lrow select{flex:0 1 170px;min-width:0}
+
 /* compact strip: cells can be switched off */
 .cstrip{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .cstrip [data-show][hidden]{display:none}

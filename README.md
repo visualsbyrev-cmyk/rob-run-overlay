@@ -10,6 +10,7 @@ An unofficial companion window for Rob Run. It sits on top of the game in a sepa
   - Contraband bench timers (with or without the Label Printer).
   - Bush respawn timers for each stop on the route.
 - **Calc:**
+  - A "what to buy next" advisor: enter your cash and setup, and it ranks grow tables, upgrades, benches and the chem lab by how fast each pays for itself, flagging anything that won't pay back before the wipe.
   - A sell-run calculator: Notoriety, Fence vs Smuggler, Sales Center bonus, and splitting into safe-sized runs.
   - A jail time estimator, up to the 40-year cap.
   - A raid calculator: your base's defense per building, and the decoders a raider needs to get in.
@@ -37,6 +38,7 @@ No. Rob Run uses Easy Anti-Cheat and bans third-party changes to the game client
 - Every timer is started by you. Nothing is automated.
 - Hotkeys use Windows' standard hotkey registration (`RegisterHotKey`), not keyboard hooks.
 - It doesn't change your crosshair, cursor or any game visuals.
+- The optional stream widget runs a read-only web server reachable only from this PC (see below).
 - It only goes online for two things: Kefir's public patch notes from the Steam news feed (you can turn that off in settings), and checking this app's GitHub releases for updates. It never sends anything about you or your game.
 
 **One opt-in exception: the game log (beta).** In settings you can let the overlay read ROB RUN's own `Player.log` file on your PC (read-only), so the city timer starts and stops when you enter and leave Looty Bay, and a grow timer restarts when you use a grow table. It's **off by default** and should stay off until Kefir confirms it's allowed. The game may also not be writing that log at the moment.
@@ -70,6 +72,12 @@ The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected
 
 Change any of them in settings: press **Change** (or **Set**), then the new combo; ✕ clears one. The newer actions start unset so they never take a combo another app needs. If another app already uses a combo, settings marks it as taken.
 
+## Stream widget (OBS)
+
+Settings → **Stream widget (OBS)** → turn it on, then press **Copy**. In OBS add a **Browser** source, paste the link (`http://127.0.0.1:47831/widget`), and set the size to about 1100 × 260. The background is see-through. It shows your wipe clock, city timer (orange and red near the end), next timer and, if you like, your next checklist step. Choose what it shows, its size and its layout in settings.
+
+The widget runs a small read-only web server that listens only on this PC (`127.0.0.1`). It serves the widget page and the overlay's timers, nothing else, and it's off until you turn it on.
+
 ## Spoken alerts and the ElevenLabs voice
 
 Alerts are spoken with the Windows voice until ElevenLabs clips are bundled. To make the clips with your own ElevenLabs account, run this once:
@@ -99,6 +107,7 @@ npm run dist       # build the installer and portable .exe into dist/
 - `--shot-tab=<wipe|timers|calc|info|more>`: pick the tab for that picture.
 - `--shot-js=<script>`: set things up before the picture.
 - `--log-file=<path>`: point the game-log reader at a test file.
+- `--smoke-hold=<ms>`: keep running after the report (for example to open the stream widget from a browser).
 
 `npx electron scripts/make-icon.js` redraws `build/icon.png`.
 
@@ -121,6 +130,8 @@ Installed copies download the update in the background and ask the player to res
 - `src/timers.js`, `src/tools.js` (Calc and Info), `src/guide.js`, `src/more.js`: one file per tab, each with its own `.css`
 - `src/voice/`: spoken lines (`lines.js`) and any bundled ElevenLabs clips (`clips.js` + MP3s); `scripts/make-voice.js` makes them
 - `src/whatsnew.js`: the "What's new" notes
+- `src/advisor.js`: the "what to buy next" advisor (Calc tab)
+- `src/widget/`: the OBS stream widget page, served by `main.js` while the widget is on
 - `src/data.js`: the checklist. Keep item ids stable, because saved ticks are stored by id.
 - `src/prices.js`: prices and keys
 

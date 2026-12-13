@@ -274,6 +274,65 @@
   showLogStatus();
   setInterval(() => { if (!setPanel.hidden) showLogStatus(); }, 10000);
 
+  // ---- stream widget for OBS: a local page fed by this window once a second ----
+  const WDEF = { show: { wipe: true, city: true, next: true, step: false }, layout: 'row', scale: 1 };
+  const wopts = () => {
+    const w = Object.assign({}, WDEF, RR.prefs.widget || {});
+    w.show = Object.assign({}, WDEF.show, (RR.prefs.widget || {}).show || {});
+    return w;
+  };
+  let wdgOn = false;
+  function showWidgetUi(st) {
+    wdgOn = !!(st && st.on);
+    $('#wdg').checked = wdgOn;
+    $('#wdgbox').hidden = !wdgOn;
+    $('#wdgurl').textContent = wdgOn ? st.url : '';
+    $('#wdgst').textContent = st && st.error ? st.error : wdgOn ? `Running${st.clients ? ` · ${st.clients} open` : ''}.` : 'Off.';
+    const w = wopts();
+    $$('.wshow [data-ws]').forEach(b => b.setAttribute('aria-pressed', String(!!w.show[b.dataset.ws])));
+    $('#wdgsize').value = String(Math.round(w.scale * 100)); $('#wdgsizev').textContent = Math.round(w.scale * 100) + '%';
+    $('#wdglayout').value = w.layout;
+  }
+  const saveWidget = w => { RR.prefs.widget = w; RR.savePrefs(); pushWidget(); };
+  $('#wdg').addEventListener('change', async e => {
+    if (!api || !api.widget) return;
+    showWidgetUi(await api.widget(e.target.checked).catch(() => ({ on: false, error: 'Could not start the widget.' })));
+    pushWidget();
+  });
+  $$('.wshow [data-ws]').forEach(b => b.addEventListener('click', () => {
+    const w = wopts(); w.show[b.dataset.ws] = !w.show[b.dataset.ws];
+    b.setAttribute('aria-pressed', String(w.show[b.dataset.ws])); saveWidget(w);
+  }));
+  $('#wdgsize').addEventListener('input', e => { const w = wopts(); w.scale = Number(e.target.value) / 100; $('#wdgsizev').textContent = e.target.value + '%'; saveWidget(w); });
+  $('#wdglayout').addEventListener('change', e => { const w = wopts(); w.layout = e.target.value === 'stack' ? 'stack' : 'row'; saveWidget(w); });
+  $('#wdgcopy').addEventListener('click', async () => {
+    const t = $('#wdgurl').textContent;
+    try { await navigator.clipboard.writeText(t); $('#wdgst').textContent = 'Link copied. Paste it into an OBS Browser source.'; } catch { $('#wdgst').textContent = 'Copy failed: select the link and press Ctrl+C.'; }
+  });
+  $('#wdgopen').addEventListener('click', () => { const t = $('#wdgurl').textContent; if (t) window.open(t); });
+  function widgetState() {
+    const c = cityState();
+    const left = RR.timers.left('city');
+    const next = RR.timers.all().filter(t => t.id !== 'city' && t.left > 0).sort((a, b) => a.left - b.left)[0];
+    return {
+      wipe: { a: W.mw || W.w, b: W.mr || W.r },
+      city: { on: left !== null, text: c.text, cls: c.cls, frac: left === null ? 1 : left / (40 * 60 * 1000) },
+      next: next ? { label: next.label, text: RR.dur(next.left) } : { label: '', text: '' },
+      step: nextStep(),
+      opts: wopts()
+    };
+  }
+  let lastPush = 0;
+  function pushWidget() {
+    if (!wdgOn || !api || !api.widgetState) return;
+    lastPush = Date.now();
+    api.widgetState(widgetState());
+  }
+  RR.tick(() => { if (wdgOn && Date.now() - lastPush >= 950) pushWidget(); });
+  if (api && api.widgetStatus) api.widgetStatus().then(st => { showWidgetUi(st); pushWidget(); }).catch(() => showWidgetUi(null));
+  else showWidgetUi(null);
+  RR.report.widget = () => ({ on: wdgOn, state: wdgOn ? widgetState() : null });
+
   // what's new after an update
   const WN = window.RR_WHATSNEW || [];
   const cmpV = (a, b) => { const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); } return 0; };

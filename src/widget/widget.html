@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rob Run Overlay widget</title>
+<link rel="stylesheet" href="/widget.css">
+</head>
+<body>
+<div id="w" class="w row" hidden>
+  <div id="wipe" class="pl wipe"><span class="hash">#</span><span id="wa"></span><span id="wb" class="r"></span></div>
+  <div id="city" class="pl city"><span class="cap">City</span><b id="ct">40:00</b><span class="bar" aria-hidden="true"><i id="cbar"></i></span></div>
+  <div id="next" class="pl next"><span class="cap" id="nl"></span><b id="nt"></b></div>
+  <div id="step" class="pl step"><span class="cap">Next</span><span id="st"></span></div>
+</div>
+<script src="/widget.js"></script>
+</body>
+</html>

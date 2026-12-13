@@ -1,6 +1,10 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.5.0', items: [
+    '"What to buy next" advisor on the Calc tab: ranks grow tables, upgrades, benches and the chem lab by how fast they pay back, and warns when something won\'t pay back before the wipe.',
+    'Stream widget for OBS: turn it on in settings, copy the link into an OBS Browser source, and your wipe clock, city timer and next timer show on stream.'
+  ] },
   { v: '0.4.0', items: [
     'Spoken alerts for timers and the city timer, voiced by ElevenLabs.',
     'Grow farm inventory: bush rarities per room, payout per harvest and per hour, last-day harvest-or-sell advice.',

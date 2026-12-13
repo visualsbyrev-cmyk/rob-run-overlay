@@ -1,0 +1,81 @@
+/* "What to buy next" (advisor.js), top of the Calc tab. Builds on style.css and tools.css:
+   .plate, .lab, .chip, .big, .cap, .tl-head, .tl-jump, .tl-bad. */
+.ad-head{margin-top:10px}
+.ad-head .pw{font-size:11px}
+
+/* cash on hand */
+.ad-cash{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;align-items:center}
+.ad-cash input{text-align:right;font-variant-numeric:tabular-nums}
+.ad-ce{grid-column:2;font:600 12px/1.1 var(--cond);text-align:right;color:var(--lime);letter-spacing:.02em}
+.ad-ce:empty{display:none}
+.ad-ce.r{color:var(--red)}
+
+/* best pick */
+.ad-best{margin:10px 0 0;padding:8px 10px 9px 11px;border-left:4px solid var(--lime);border-radius:0 4px 4px 0;background:rgba(255,255,255,.045)}
+.ad-best .big{margin:4px 0 4px;font-size:24px;overflow-wrap:anywhere}
+.ad-bs{margin:0;font:700 italic 15px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere}
+.ad-bx{margin:4px 0 0;font-size:12px;line-height:1.35;color:var(--mut)}
+.ad-best.ad-hold{border-left-color:var(--orange)}
+.ad-best.ad-hold .big,.ad-best.ad-hold .ad-bs{color:var(--orange)}
+.ad-best.ad-save{border-left-color:rgba(255,255,255,.5)}
+
+/* your setup (collapsible) */
+.ad-set{margin:10px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.09)}
+.ad-set summary{list-style:none;display:flex;align-items:center;gap:7px;min-height:24px;cursor:pointer;user-select:none}
+.ad-set summary::-webkit-details-marker{display:none}
+.ad-set summary::before{content:"";flex:none;border-left:6px solid var(--mut);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.ad-set[open] summary::before{transform:rotate(90deg)}
+.ad-sum{flex:none;font:800 italic 15px/1 var(--cond);text-transform:uppercase;letter-spacing:.01em}
+.ad-rc{margin-left:auto;font:600 11.5px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-set summary:hover .ad-rc{color:var(--ink)}
+.ad-setb{margin-top:8px}
+.ad-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px;align-items:end}
+.ad-f{display:flex;flex-direction:column;gap:3px}
+.ad-fl{font:600 11px/1.1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.ad-f input{text-align:center;padding:4px 2px;-moz-appearance:textfield}
+.ad-f input::-webkit-inner-spin-button,.ad-f input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.ad-f select{font-size:13px;padding:0 8px}
+.ad-hint{margin-top:8px;line-height:1.35}
+.ad-rsw{margin-top:9px}
+.ad-rsl{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.ad-rs{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:0 8px;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:rgba(18,18,20,.78);
+  font:600 12px/1 var(--cond);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;user-select:none}
+.ad-rs:hover{border-color:rgba(255,255,255,.55)}
+.ad-rs input{flex:none;width:14px;height:14px;margin:0;accent-color:var(--lime);cursor:pointer}
+.ad-rs:has(input:checked){border-color:var(--lime);color:var(--lime)}
+.ad-rs:has(input:disabled){opacity:.72;cursor:default}
+.ad-rs:has(input:disabled) input{cursor:default}
+.ad-rs:has(:focus-visible){outline:2px solid var(--lime);outline-offset:2px}
+
+/* ranked list */
+.ad-lh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 10px;margin:12px 0 0;padding-top:9px;border-top:1px solid rgba(255,255,255,.09)}
+.ad-now{color:var(--ink)}
+.ad-list{list-style:none;margin:4px 0 0;padding:0}
+.ad-row{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px 6px;align-items:baseline;padding:7px 0;border-top:1px solid rgba(255,255,255,.07)}
+.ad-row:first-child{border-top:0}
+.ad-rk{font:800 italic 14px/1 var(--cond);color:var(--mut);font-variant-numeric:tabular-nums}
+.ad-nm{font:600 13.5px/1.25 var(--body);overflow-wrap:break-word}
+.ad-pb{font:800 italic 16px/1 var(--cond);text-transform:uppercase;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.ad-pbl{font-size:13px;color:var(--orange)}
+.ad-ln{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.ad-ln .chip{font-size:12px;padding:3px 5px}
+.chip.ad-cost i,.chip.ad-gain i{font-style:normal;opacity:.62}
+.ad-net,.ad-lose,.ad-need,.ad-why{font:700 italic 13px/1.15 var(--cond);text-transform:uppercase;letter-spacing:.02em}
+.ad-net{color:var(--lime)}
+.ad-lose{color:var(--red)}
+.ad-need{color:var(--ink)}
+.ad-why{color:var(--orange)}
+.ad-note{grid-column:2/-1;margin:0;font-size:11.5px;line-height:1.3;color:var(--mut)}
+.ad-row.ad-top .ad-nm,.ad-row.ad-top .ad-rk,.ad-row.ad-top .ad-pb{color:var(--lime)}
+.ad-row.ad-loss .ad-pb{color:var(--red)}
+/* can't afford or locked: greyed out */
+.ad-row.ad-poor .ad-nm,.ad-row.ad-poor .ad-pb,.ad-row.ad-lock .ad-nm{color:var(--mut)}
+.ad-row.ad-poor .chip,.ad-row.ad-lock .chip{background:rgba(255,255,255,.13);color:var(--mut)}
+.ad-row.ad-poor .ad-net{color:var(--mut)}
+.ad-asm{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.09);line-height:1.38}
+
+@media (max-width:330px){
+  .ad-head .pw{display:none}
+  .ad-best .big{font-size:22px}
+  .ad-fl{font-size:10.5px;letter-spacing:.03em}
+}

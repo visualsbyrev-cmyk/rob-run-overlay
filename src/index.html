@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="tools.css">
 <link rel="stylesheet" href="more.css">
 <link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="advisor.css">
 </head>
 <body>
 <header class="bar">
@@ -100,6 +101,24 @@
     <dl id="keys" class="keys"></dl>
     <p id="keymsg" class="sub" hidden></p>
 
+    <span class="cap">Stream widget (OBS)</span>
+    <label class="chk"><input type="checkbox" id="wdg"> Turn on the stream widget</label>
+    <div id="wdgbox" class="wdg" hidden>
+      <div class="btnrow wdgrow"><code id="wdgurl"></code><button id="wdgcopy" type="button">Copy</button><button id="wdgopen" type="button">Open</button></div>
+      <div class="btnrow cshow wshow">
+        <button type="button" data-ws="wipe" aria-pressed="true">Wipe</button>
+        <button type="button" data-ws="city" aria-pressed="true">City</button>
+        <button type="button" data-ws="next" aria-pressed="true">Next timer</button>
+        <button type="button" data-ws="step" aria-pressed="true">Next step</button>
+      </div>
+      <label for="wdgsize" class="lrow"><span class="cap">Widget size</span> <output id="wdgsizev">100%</output></label>
+      <input type="range" id="wdgsize" min="60" max="250" step="10" value="100">
+      <label class="lrow" for="wdglayout"><span class="cap">Layout</span>
+        <select id="wdglayout"><option value="row">In a row</option><option value="stack">Stacked</option></select></label>
+      <p class="fine">In OBS: Sources → + → Browser, paste the link, width 1100, height 260. The background is see-through. Only programs on this PC can open the link.</p>
+    </div>
+    <p id="wdgst" class="sub"></p>
+
     <span class="cap">Game log (beta)</span>
     <label class="chk"><input type="checkbox" id="autolog"> Start and stop the city timer from the game's log</label>
     <label class="chk"><input type="checkbox" id="autogrow"> Restart a grow timer when you use a grow table</label>
@@ -151,6 +170,7 @@
 <script src="prices.js"></script>
 <script src="timers.js"></script>
 <script src="tools.js"></script>
+<script src="advisor.js"></script>
 <script src="guide.js"></script>
 <script src="more.js"></script>
 <script src="app.js"></script>

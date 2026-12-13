@@ -1,0 +1,35 @@
+/* OBS browser-source widget: transparent background, the overlay's Rob Run look (jail-time banner plates). */
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;src:url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:italic;font-weight:700;src:url(/fonts/barlow-condensed-latin-700-italic.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:italic;font-weight:800;src:url(/fonts/barlow-condensed-latin-800-italic.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-style:normal;font-weight:500;src:url(/fonts/barlow-latin-500-normal.woff2) format("woff2")}
+:root{--ink:#f4f2ee;--mut:#bdb8ae;--red:#ff5252;--orange:#ff9b30;--blue:#3d93e6;--plate:rgba(18,18,20,.92);
+  --cond:"Barlow Condensed","Arial Narrow",sans-serif;--body:Barlow,"Segoe UI",sans-serif}
+html,body{margin:0;background:transparent;overflow:hidden}
+[hidden]{display:none!important}
+.w{display:inline-flex;gap:.5rem;padding:.5rem;color:var(--ink);font-family:var(--body)}
+.w.row{flex-direction:row;flex-wrap:wrap;align-items:stretch}
+.w.stack{flex-direction:column;align-items:flex-start}
+.pl{display:flex;align-items:center;gap:.6rem;padding:.45rem .85rem;border-radius:.35rem;background:var(--plate);box-shadow:0 .15rem 0 rgba(0,0,0,.35)}
+.cap{font:600 .8rem/1 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.r{color:var(--red)}
+
+.wipe{gap:.45rem;font:800 italic 1.7rem/1 var(--cond);text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+.wipe .hash{color:var(--ink)}
+
+.city{border-left:.28rem solid var(--blue);gap:.7rem}
+.city b{font:800 italic 2.1rem/1 var(--cond);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.bar{position:relative;display:block;width:7rem;height:.55rem;border-radius:.12rem;background:rgba(255,255,255,.17);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--blue)}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - .12rem),rgba(18,18,20,.95) calc(12.5% - .12rem) 12.5%)}
+.city.idle b{color:var(--mut)}
+.city.warn{border-left-color:var(--orange)}
+.city.warn b{color:var(--orange)}
+.city.warn .bar i{background:var(--orange)}
+.city.danger{border-left-color:var(--red)}
+.city.danger b{color:var(--red)}
+.city.danger .bar i{background:var(--red)}
+
+.next b{font:800 italic 1.5rem/1 var(--cond);font-variant-numeric:tabular-nums}
+.step{max-width:30rem;font:500 .95rem/1.25 var(--body)}
+.step #st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
