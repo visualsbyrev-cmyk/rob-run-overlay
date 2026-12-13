@@ -7,7 +7,7 @@
 (() => {
   const { $, $$, esc } = RR;
   const LIMIT = 30;
-  const KIND_RANK = { Action: 0, Price: 1, Car: 2, Heist: 3, Part: 4, Key: 5, Timer: 6, Tool: 7, Step: 8, Setting: 9 };
+  const KIND_RANK = { Action: 0, Price: 1, Car: 2, Heist: 3, Part: 4, Key: 5, Research: 6, Timer: 7, Tool: 8, Step: 9, Setting: 10 };
   // a query word also matches these phrases
   const ALIAS = {
     lambo: ['buletti'],
@@ -317,7 +317,22 @@
     }
   }
 
-  const SOURCES = [addActions, addPrices, addKeys, addGuide, addSteps, addTimers, addTools, addSettings];
+  // the Shipments research tree (research-data.js): opens the research planner on that item
+  function addResearch(add) {
+    if (!RR.research) return;
+    for (const n of window.RR_RESEARCH || []) {
+      const meta = [{ t: 'R ' + RR.money(n.r || 0), dim: true }];
+      if (n.b != null) meta.push({ t: 'B ' + RR.money(n.b) });
+      const req = [n.jail ? `${n.jail} jail yrs` : '', n.lvl ? `level ${n.lvl}` : ''].filter(Boolean).join(', ');
+      add('Research', n.n, {
+        sub: [n.branch, req ? 'needs ' + req : '', n.what].filter(Boolean).join(' · '),
+        meta, keys: 'research shipments unlock tree path ' + n.branch,
+        go: () => RR.research.show(n.id)
+      });
+    }
+  }
+
+  const SOURCES = [addActions, addPrices, addKeys, addGuide, addSteps, addTimers, addTools, addSettings, addResearch];
   function buildIndex() {
     const out = [];
     const add = (kind, title, o) => { if (title) out.push(entry(kind, title, o)); };

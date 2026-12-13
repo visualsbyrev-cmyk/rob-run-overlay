@@ -14,7 +14,7 @@ An unofficial companion window for Rob Run. It sits on top of the game in a sepa
   - A sell-run calculator: Notoriety, Fence vs Smuggler, Sales Center bonus, and splitting into safe-sized runs.
   - A jail time estimator, up to the 40-year cap.
   - A raid calculator: your base's defense per building, and the decoders a raider needs to get in.
-- **Info:** a searchable price list (research and buy prices for plots, buildings, upgrades, cars, parts and sell prices) and a keys reference (every key and what it opens).
+- **Info:** a research planner (pick anything in the Shipments tree, about 170 items, and see every step to it, what's left to pay, and the jail years and district level each step needs; steps that need more jail years than you have are the "?" boxes in your tree), a searchable price list (research and buy prices for plots, buildings, upgrades, cars, parts and sell prices) and a keys reference (every key and what it opens).
 - **Guide:** heist cards (what to bring, the steps, payout and risk for the Grand Hotel, bank vault, gallery egg, the Buletti and more) and a car comparison.
 - **More:**
   - A log-off checklist.
@@ -157,6 +157,7 @@ Installed copies check for updates at start, every 3 hours and when the PC wakes
 - `src/search.js`: quick search
 - `src/data.js`: the checklist. Keep item ids stable, because saved ticks are stored by id.
 - `src/prices.js`: prices and keys
+- `src/research-data.js` and `src/research.js`: the Shipments research tree and the planner (Info tab)
 
 ## Look
 
