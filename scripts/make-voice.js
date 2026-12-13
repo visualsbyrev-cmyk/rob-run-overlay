@@ -30,6 +30,12 @@ function loadLines() {
   return ctx.window.RR_VOICE_LINES || {};
 }
 
+// Terminals wrap pasted text in invisible "bracketed paste" markers (ESC[200~ ... ESC[201~).
+// Strip those and anything else that can't be part of a key.
+const cleanKey = s => String(s || '')
+  .replace(/\u001b\[[0-9;]*[~A-Za-z]/g, '')
+  .replace(/[^A-Za-z0-9_\-]/g, '');
+
 function askHidden(question) {
   return new Promise(resolve => {
     const stdin = process.stdin;
@@ -46,7 +52,7 @@ function askHidden(question) {
         if (ch === '\r' || ch === '\n' || ch === '\u0004') {
           stdin.setRawMode(false); stdin.pause(); stdin.removeListener('data', onData);
           process.stdout.write('\n');
-          resolve(s.trim());
+          resolve(cleanKey(s));
           return;
         }
         if (ch === '\u0003') { process.stdout.write('\n'); process.exit(1); }
@@ -78,12 +84,13 @@ async function api(key, url, init = {}) {
 async function main() {
   const lines = loadLines();
   const ids = Object.keys(lines);
-  let key = process.env.ELEVENLABS_API_KEY || '';
-  if (!key) key = await askHidden('ElevenLabs API key (typing is hidden): ');
-  if (!key) { console.error('No API key given.'); process.exit(1); }
+  let key = cleanKey(process.env.ELEVENLABS_API_KEY || '');
+  if (!key) key = await askHidden('ElevenLabs API key (paste it, then press Enter; typing is hidden): ');
+  if (!key) { console.error('No API key given.'); process.exitCode = 1; return; }
+  console.log(`Key received: ${key.length} characters${key.startsWith('sk_') ? '' : " (ElevenLabs keys usually start with sk_; check you copied the whole key)"}.`);
 
   const voices = (await (await api(key, API + '/voices')).json()).voices || [];
-  if (!voices.length) { console.error('No voices found on this ElevenLabs account.'); process.exit(1); }
+  if (!voices.length) { console.error('No voices found on this ElevenLabs account.'); process.exitCode = 1; return; }
   if (flag('list')) {
     voices.forEach(v => console.log(`${v.voice_id}  ${v.name}  (${v.category || 'voice'})`));
     return;
@@ -94,10 +101,13 @@ async function main() {
   if (want) {
     voice = voices.find(v => v.voice_id === want) || voices.find(v => v.name.toLowerCase() === want.toLowerCase())
       || voices.find(v => v.name.toLowerCase().includes(want.toLowerCase()));
-    if (!voice) { console.error(`No voice called "${want}". Run with --list to see them.`); process.exit(1); }
+    if (!voice) { console.error(`No voice called "${want}". Run with --list to see them.`); process.exitCode = 1; return; }
   } else {
-    const list = voices.slice(0, 30);
-    list.forEach((v, i) => console.log(`${String(i + 1).padStart(2)}. ${v.name}${v.labels && v.labels.description ? ' · ' + v.labels.description : ''}`));
+    // default (premade) voices and your own work on every plan; Voice Library voices need a paid plan for the API
+    const kind = v => v.category === 'premade' ? 'default' : (v.category === 'cloned' || v.category === 'generated') ? 'yours' : 'library, paid plans only';
+    const rank = v => ({ default: 0, yours: 1 }[kind(v)] ?? 2);
+    const list = voices.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 40);
+    list.forEach((v, i) => console.log(`${String(i + 1).padStart(2)}. ${v.name}  [${kind(v)}]`));
     const pick = await ask(`Pick a voice (1-${list.length}, Enter for 1): `);
     voice = list[(parseInt(pick, 10) || 1) - 1] || list[0];
   }
@@ -141,4 +151,10 @@ async function main() {
   console.log('ElevenLabs terms: free plans need attribution and are non-commercial; check your plan before sharing the clips.');
 }
 
-main().catch(err => { console.error('\n' + (err && err.message || err)); process.exit(1); });
+main().catch(err => {
+  const msg = String(err && err.message || err);
+  console.error('\n' + msg);
+  if (/\b401\b/.test(msg)) console.error('That key was rejected. Check it is still active on elevenlabs.io (API Keys) and has Text to Speech and Voices access, then run npm run voice again.');
+  if (/\b402\b/.test(msg)) console.error('That voice needs a paid ElevenLabs plan. Run npm run voice again and pick one marked [default].');
+  process.exitCode = 1; // let Node close the terminal handle itself (process.exit here can crash on Windows)
+});

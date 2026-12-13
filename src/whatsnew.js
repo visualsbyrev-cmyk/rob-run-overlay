@@ -2,7 +2,7 @@
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
   { v: '0.4.0', items: [
-    'Spoken alerts for timers and the city timer (ElevenLabs voice when bundled, Windows voice otherwise).',
+    'Spoken alerts for timers and the city timer, voiced by ElevenLabs.',
     'Grow farm inventory: bush rarities per room, payout per harvest and per hour, last-day harvest-or-sell advice.',
     'New Guide tab: heist cards (what to bring, steps, payout) and a car comparison.',
     'Raid calculator on the Calc tab: your base defense and the decoders a raider needs.',

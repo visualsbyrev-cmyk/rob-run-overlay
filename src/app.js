@@ -233,7 +233,7 @@
   showVol(Math.round((Number(RR.prefs.voiceVol) || 0) * 100));
   $('#vtest').addEventListener('click', () => { if (!RR.prefs.voice) { RR.prefs.voice = true; $('#voice').checked = true; RR.savePrefs(); } RR.say('test'); });
   const clipCount = Object.keys(window.RR_VOICE_CLIPS || {}).length;
-  $('#vsrc').textContent = clipCount ? `ElevenLabs voice · ${clipCount} lines` : 'Windows voice (no ElevenLabs clips bundled yet)';
+  $('#vsrc').textContent = clipCount ? `Voice by ElevenLabs · ${clipCount} lines` : 'Windows voice (no ElevenLabs clips bundled yet)';
 
   // what compact mode shows
   const applyCompactShow = () => {

@@ -136,4 +136,6 @@ The styling follows Rob Run's own UI without using any of Kefir's art or logo:
 
 MIT. See `LICENSE`.
 
+Spoken alerts: voice by [ElevenLabs](https://elevenlabs.io) (voice "Charlie"), generated on a free plan for this free, non-commercial app.
+
 Bundled fonts in `src/fonts/` keep their own licenses: Barlow and Barlow Condensed (SIL Open Font License 1.1) and Permanent Marker (Apache License 2.0). The license texts sit next to the font files.
