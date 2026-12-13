@@ -61,6 +61,35 @@ ol.gd-steps li::before{content:counter(gd-st);position:absolute;left:0;top:-1px;
 .hbar.gd-bar{height:11px}
 .hbar.gd-bar i{background:var(--lime)}
 .hbar.gd-bar.gd-trunk i{background:var(--blue)}
+/* two-tone bars: base value solid, upgrade lighter */
+.hbar.gd-bar{display:flex}
+.hbar.gd-bar i{flex:none}
+.hbar.gd-bar i.gd-up{opacity:.4}
+.gd-stats{grid-template-columns:72px minmax(0,1fr) minmax(26px,auto) !important}
+.gd-stats b em{font-style:normal;color:var(--lime);margin-left:2px}
+
+/* "My upgraded stats" */
+.gd-my summary{list-style:none;display:inline-flex;align-items:center;gap:7px;min-height:24px;cursor:pointer;user-select:none;
+  font:600 12px/1 var(--cond);letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.gd-my summary::-webkit-details-marker{display:none}
+.gd-my summary::before{content:"";border-left:6px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.gd-my[open] summary::before{transform:rotate(90deg)}
+.gd-my summary:hover{color:var(--ink)}
+.gd-myf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+.gd-myf label{display:flex;flex-direction:column;gap:4px}
+
+/* car parts */
+.gd-parts{display:flex;flex-direction:column;gap:10px}
+.gd-pgn{display:block;padding-bottom:3px;margin-bottom:2px;font:800 italic 14px/1 var(--cond);text-transform:uppercase;letter-spacing:.03em;color:var(--red);
+  border-bottom:2px solid rgba(255,82,82,.5)}
+.gd-pr{padding:6px 0 5px;border-bottom:1px solid rgba(255,255,255,.07)}
+.gd-pr:last-child{border-bottom:0}
+.gd-pt{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}
+.gd-pt b{flex:1 1 auto;font:600 13.5px/1.25 var(--body)}
+.gd-pchips{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.gd-pchips .chip{font-size:12px;padding:3px 5px}
+.gd-pfx{margin:2px 0 0;color:var(--mut);font-size:12px;line-height:1.35}
+
 /* driving stats: orange bars out of 100, ten segments, set off from the cargo/trunk group */
 .gd-drive{padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .hbar.gd-bar.gd-drv i{background:var(--orange)}

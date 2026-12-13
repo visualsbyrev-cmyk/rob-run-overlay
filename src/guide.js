@@ -112,15 +112,37 @@
   ];
   const CARS = CAR_ROWS.map(c => ({
     n: c.n, tier: c.d[0], research: c.d[1], price: c.d[2], rows: c.d[3], cargo: c.d[4], max: c.d[5], bags: c.d[6], racks: c.d[7],
+    maxRows: c.d[3] + c.d[6] * 3, // Spacious Trunk Bags (+3 rows) in every bag slot
     speed: c.s[0], accel: c.s[1], handling: c.s[2],
     pick: c.pick || '', note: c.note || '', heist: c.heist || ''
   }));
+
+  // ---------- car parts (robrun.info, Dec 2026) ----------
+  // fx: exact effect when the game data gives one; speed/accel/handling amounts aren't published anywhere.
+  const PARTS = [
+    { g: 'Top speed', n: 'ECU', t: 1, r: 30e3, b: 14e3 },
+    { g: 'Top speed', n: 'Improved ECU', t: 2, r: 160e3, b: 75e3 },
+    { g: 'Top speed', n: 'High-performance ECU', t: 3, r: 260e3, b: 330e3 },
+    { g: 'Acceleration', n: 'Turbo Kit', t: 2, r: 110e3, b: 79.5e3 },
+    { g: 'Acceleration', n: 'Improved Turbo Kit', t: 3, r: 210e3, b: 238e3 },
+    { g: 'Acceleration', n: 'Intercooler', t: 2, r: 120e3, b: 72e3 },
+    { g: 'Acceleration', n: 'Improved Intercooler', t: 3, r: 200e3, b: 270e3 },
+    { g: 'Handling', n: 'Steering Rack', t: 2, r: 100e3, b: 68e3, req: 'Unlocked after the Fukurou Tensa' },
+    { g: 'Handling', n: 'Reinforced Steering Rack', t: 3, r: 220e3, b: 270e3 },
+    { g: 'Handling', n: 'Racing Rotor', t: 2, r: 100e3, b: 61.5e3, req: 'Needs 75 years of jail time' },
+    { g: 'Trunk', n: 'Trunk Bags', t: 1, r: 20e3, b: 1.2e3, fx: '+1 trunk row' },
+    { g: 'Trunk', n: 'Large Trunk Bags', t: 2, r: 130e3, b: 70.5e3, fx: '+2 trunk rows' },
+    { g: 'Trunk', n: 'Spacious Trunk Bags', t: 3, r: 220e3, b: 270e3, fx: '+3 trunk rows' },
+    { g: 'Cargo', n: 'Cargo Rack', t: 2, r: 150e3, b: 86.5e3, fx: '+1 cargo slot' },
+    { g: 'Cargo', n: 'Reinforced Cargo Rack', t: 3, r: 250e3, b: 350e3, fx: '+2 cargo slots' }
+  ];
+  const BEST_BAG = 270e3, BEST_RACK = 350e3; // Spacious Trunk Bags, Reinforced Cargo Rack (Tier III)
   CARS.push({
     n: 'Helicopter (Romanov R8)', air: true, tier: 0, price: 10e6, rows: 0, cargo: 0, max: 0, bags: 0, racks: 0, pick: '',
     speed: 75, accel: null, handling: 30,
     note: 'Great for the egg and for raiding walled settlements; loud in the city.'
   });
-  const MAX_CARGO = 12, MAX_ROWS = 8, MAX_DRIVE = 100;
+  const MAX_CARGO = 12, MAX_ROWS = 15, MAX_DRIVE = 100;
   const ROMAN = ['', 'I', 'II', 'III'];
   const byStat = k => (a, b) => (b[k] == null ? -1 : b[k]) - (a[k] == null ? -1 : a[k]) || a.price - b.price;
   const SORTS = {
@@ -135,6 +157,8 @@
   RR.report.guide = () => ({
     heists: HEISTS.length,
     cars: CARS.length,
+    parts: document.querySelectorAll('#tab-guide .gd-pr').length,
+    royalJ: (() => { const c = CARS.find(x => x.n === 'Royal J'); return c ? `rows ${c.rows}->${c.maxRows}, cargo ${c.cargo}->${c.max}, storage parts ${c.bags * BEST_BAG + c.racks * BEST_RACK}` : null; })(),
     renderedHeists: document.querySelectorAll('#tab-guide .gd-h').length,
     renderedCars: document.querySelectorAll('#tab-guide .gd-car').length
   });
@@ -162,23 +186,36 @@
     </details>`;
   }
 
-  const driveRow = (label, v) => `<span class="cap">${label}</span><div class="hbar gd-bar gd-drv gd-s10" aria-hidden="true"><i data-w="${v == null ? 0 : v / MAX_DRIVE}"></i></div><b>${v == null ? '–' : v}</b>`;
-  const drive = c => `<div class="gd-stats gd-drive" aria-label="Top speed ${c.speed ?? 'not listed'}, acceleration ${c.accel ?? 'not listed'}, handling ${c.handling ?? 'not listed'}">
-      ${driveRow('Top speed', c.speed)}${driveRow('Accel', c.accel)}${driveRow('Handling', c.handling)}
+  // a bar with the base value solid and an upgrade lighter on top of it; value text "base" or "base → upgraded"
+  const twoBar = (cls, base, up, max) => {
+    const b = base == null ? 0 : base, u = up != null && up > b ? up : b;
+    return `<div class="hbar gd-bar ${cls}" aria-hidden="true"><i data-w="${b / max}"></i><i class="gd-up" data-w="${(u - b) / max}"></i></div>`;
+  };
+  const val = (base, up) => base == null ? '–' : (up != null && up > base ? `${base}<em>→${up}</em>` : String(base));
+  const DRIVE_KEYS = [['speed', 'Top speed'], ['accel', 'Accel'], ['handling', 'Handling']];
+  // mine: the player's upgraded stats from the car's key card, {speed, accel, handling} (optional)
+  const driveBlock = (c, mine = {}) => `<div class="gd-stats gd-drive" aria-label="${DRIVE_KEYS.map(([k, l]) => `${l} ${c[k] ?? 'not listed'}${mine[k] > (c[k] ?? 0) ? ' upgraded to ' + mine[k] : ''}`).join(', ')}">
+      ${DRIVE_KEYS.map(([k, l]) => `<span class="cap">${l}</span>${twoBar('gd-drv gd-s10', c[k], mine[k], MAX_DRIVE)}<b>${val(c[k], mine[k])}</b>`).join('')}
     </div>`;
 
-  function carCard(c) {
+  function carCard(c, mine) {
     const chips = `<span class="chip ${c.air ? 'gd-air' : 'gd-t' + c.tier}">${c.air ? 'Air' : 'Tier ' + ROMAN[c.tier]}</span><span class="chip">${esc(RR.money(c.price))}</span>`;
+    const storageCost = c.bags * BEST_BAG + c.racks * BEST_RACK;
+    const myBox = `<details class="gd-my"><summary>My upgraded stats</summary>
+        <div class="gd-myf">${DRIVE_KEYS.map(([k, l]) => `<label><span class="cap">${l}</span><input type="number" min="0" max="200" step="1" inputmode="numeric" data-k="${k}" placeholder="${c[k] ?? ''}"></label>`).join('')}</div>
+        <p class="fine">Copy them from your car's key card after you install parts. The lighter part of each bar is your gain.</p>
+      </details>`;
     const body = c.air
-      ? `${drive(c)}
+      ? `<div class="gd-dwrap">${driveBlock(c, mine)}</div>
          <p class="gd-noinv">No inventory: backpack only</p>
          <p class="gd-cmeta">Buy ${esc(RR.money(c.price))}. Needs a helipad and a Highlands base. Acceleration isn't listed for it.</p>`
-      : `${drive(c)}
+      : `<div class="gd-dwrap">${driveBlock(c, mine)}</div>
         <div class="gd-stats">
-          <span class="cap">Max cargo</span><div class="hbar gd-bar gd-s12" aria-hidden="true"><i data-w="${c.max / MAX_CARGO}"></i></div><b>${c.max}</b>
-          <span class="cap">Trunk rows</span><div class="hbar gd-bar gd-trunk" aria-hidden="true"><i data-w="${c.rows / MAX_ROWS}"></i></div><b>${c.rows}</b>
+          <span class="cap">Cargo</span>${twoBar('gd-s12', c.cargo, c.max, MAX_CARGO)}<b>${val(c.cargo, c.max)}</b>
+          <span class="cap">Trunk rows</span>${twoBar('gd-trunk', c.rows, c.maxRows, MAX_ROWS)}<b>${val(c.rows, c.maxRows)}</b>
         </div>
-        <p class="gd-cmeta">Research ${esc(RR.money(c.research))} · ${c.cargo} cargo slot${c.cargo === 1 ? '' : 's'} · ${c.racks} rack slot${c.racks === 1 ? '' : 's'} · ${c.bags} trunk-bag slot${c.bags === 1 ? '' : 's'}</p>`;
+        <p class="gd-cmeta">Research ${esc(RR.money(c.research))} · ${c.racks} rack slot${c.racks === 1 ? '' : 's'} · ${c.bags} trunk-bag slot${c.bags === 1 ? '' : 's'}${storageCost ? ` · max storage parts ${esc(RR.money(storageCost))}` : ''}</p>
+        ${myBox}`;
     const steal = c.heist ? ` <button type="button" class="gd-goto" data-goto="${c.heist}">Or steal it</button>` : '';
     return `<div class="plate gd-car" data-tier="${c.air ? 'air' : c.tier}" data-n="${esc(c.n)}">
       <div class="gd-ctop"><b class="gd-cn">${esc(c.n)}</b>${c.pick ? `<span class="gd-pick">${esc(c.pick)}</span>` : ''}<span class="gd-cchips">${chips}</span></div>
@@ -197,9 +234,26 @@
     if (!['', '1', '2', '3'].includes(String(G.tier))) G.tier = '';
     G.tier = String(G.tier);
     const save = () => RR.store.set('gd', G);
+    // the player's upgraded stats per car, typed from the key card
+    const B = {};
+    const B0 = RR.store.get('gd-build', {});
+    for (const c of CARS) {
+      const e = B0 && B0[c.n];
+      if (!e || typeof e !== 'object') continue;
+      const o = {};
+      for (const [k] of DRIVE_KEYS) { const v = Number(e[k]); if (Number.isFinite(v) && v > 0 && v <= 200) o[k] = Math.round(v); }
+      if (Object.keys(o).length) B[c.n] = o;
+    }
+    const saveB = () => RR.store.set('gd-build', B);
+    const PART_GROUPS = ['Top speed', 'Acceleration', 'Handling', 'Trunk', 'Cargo'];
+    const partsHTML = PART_GROUPS.map(g => `<div class="gd-pg"><span class="gd-pgn">${esc(g)}</span>${PARTS.filter(p => p.g === g).map(p => `
+      <div class="gd-pr">
+        <div class="gd-pt"><b>${esc(p.n)}</b><span class="gd-pchips"><span class="chip gd-t${p.t}">Tier ${ROMAN[p.t]}</span><span class="chip dim">R ${esc(RR.money(p.r))}</span><span class="chip">B ${esc(RR.money(p.b))}</span></span></div>
+        <p class="gd-pfx">${esc(p.fx || 'Raises ' + g.toLowerCase() + ' (amount not published)')}${p.req ? ' · ' + esc(p.req) : ''}</p>
+      </div>`).join('')}</div>`).join('');
 
     root.innerHTML = `
-      <div class="btnrow gd-jump"><span class="cap">Jump to</span><button type="button" data-jump="gd-heists">Heists</button><button type="button" data-jump="gd-cars">Cars</button></div>
+      <div class="btnrow gd-jump"><span class="cap">Jump to</span><button type="button" data-jump="gd-heists">Heists</button><button type="button" data-jump="gd-cars">Cars</button><button type="button" data-jump="gd-parts">Parts</button></div>
 
       ${head('Heists', 'gd-heists', '<button type="button" class="gd-end" id="gd-all">Open all</button>')}
       <div class="gd-hlist">${HEISTS.map(heistCard).join('')}</div>
@@ -213,15 +267,26 @@
           <button type="button" data-tier="" aria-pressed="false">All</button><button type="button" data-tier="1" aria-pressed="false">Tier I</button><button type="button" data-tier="2" aria-pressed="false">Tier II</button><button type="button" data-tier="3" aria-pressed="false">Tier III</button>
         </div>
       </div>
-      <div class="gd-clist" id="gd-clist">${CARS.map(carCard).join('')}</div>
+      <div class="gd-clist" id="gd-clist">${CARS.map(c => carCard(c, B[c.n] || {})).join('')}</div>
       <div class="plate gd-cfoot">
         <ul class="gd-notes">
-          <li>Driving stats are the game's base values before upgrades (the highest is 95), shown out of 100. ECU, Turbo Kit, Intercooler and Steering Rack parts raise them.</li>
-          <li>Max cargo assumes a Reinforced Cargo Rack in every rack slot. Bars: out of 12 cargo, out of 8 trunk rows.</li>
-          <li>Cargo Rack: +1 slot ($150k research + $86.5k). Reinforced Cargo Rack: +2 slots ($250k research + $350k).</li>
+          <li>Driving stats are the game's base values (the highest is 95), shown out of 100. Parts raise them, but by how much isn't published: enter your key-card numbers under "My upgraded stats" to see your gains.</li>
+          <li>The lighter part of the Cargo and Trunk bars is what Tier III parts add: a Reinforced Cargo Rack in every rack slot and Spacious Trunk Bags in every bag slot. Bars: out of 12 cargo, out of 15 trunk rows.</li>
           <li>A car needs your own house. Tier II and Tier III cars need a Level 2 and Level 3 district plot.</li>
         </ul>
         <p class="fine gd-src">robrun.info game data (cargo via iGame, Nov 2026; driving stats Dec 2026).</p>
+      </div>
+
+      ${head('Car parts', 'gd-parts')}
+      <div class="plate gd-parts">${partsHTML}</div>
+      <div class="plate gd-cfoot">
+        <ul class="gd-notes">
+          <li>Kefir doesn't publish how many points the speed, acceleration and handling parts add. Your car's key card shows the new numbers once a part is in.</li>
+          <li>Install a part by opening the hood and dragging it into its slot, or at a Car Lift on your base ($5k research + $10k). Parts stay on the car when you die.</li>
+          <li>Tier II and III parts need a Tier II or III Trade Laptop (a Level 2 or 3 plot). Each line unlocks one after another in the research tree.</li>
+          <li>The Car Parts Dealer at the gas station also sells parts, to civilians only, at different prices (for example ECU $42k, Trunk Bags $3.6k).</li>
+        </ul>
+        <p class="fine gd-src">robrun.info game data, Dec 2026 (R = research, B = buy on the Trade Laptop).</p>
       </div>`;
 
     // ---- heist cards ----
@@ -245,7 +310,31 @@
     // ---- cars ----
     const clist = root.querySelector('#gd-clist');
     const carEls = [...clist.querySelectorAll('.gd-car')];
-    for (const i of clist.querySelectorAll('.gd-bar i')) i.style.width = (100 * Math.min(1, Number(i.dataset.w) || 0)) + '%';
+    const applyBars = scope => { for (const i of scope.querySelectorAll('.gd-bar i')) i.style.width = (100 * Math.min(1, Math.max(0, Number(i.dataset.w) || 0))) + '%'; };
+    applyBars(clist);
+
+    // "My upgraded stats": fill saved values, save on change and redraw that card's driving bars
+    const carByName = new Map(CARS.map(c => [c.n, c]));
+    for (const el of carEls) {
+      const mine = B[el.dataset.n];
+      if (!mine) continue;
+      for (const inp of el.querySelectorAll('.gd-myf input')) if (mine[inp.dataset.k]) inp.value = String(mine[inp.dataset.k]);
+    }
+    clist.addEventListener('change', e => {
+      const inp = e.target.closest('.gd-myf input');
+      if (!inp) return;
+      const card = inp.closest('.gd-car'), c = carByName.get(card.dataset.n);
+      const o = {};
+      for (const x of card.querySelectorAll('.gd-myf input')) {
+        const v = Number(x.value);
+        if (x.value !== '' && Number.isFinite(v) && v > 0 && v <= 200) o[x.dataset.k] = Math.round(v);
+      }
+      if (Object.keys(o).length) B[c.n] = o; else delete B[c.n];
+      saveB();
+      const wrap = card.querySelector('.gd-dwrap');
+      wrap.innerHTML = driveBlock(c, B[c.n] || {});
+      applyBars(wrap);
+    });
     const sortSel = root.querySelector('#gd-sort');
     const tierBtns = [...root.querySelectorAll('.gd-filt [data-tier]')];
     sortSel.value = G.sort;
