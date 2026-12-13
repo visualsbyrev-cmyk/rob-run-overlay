@@ -528,7 +528,7 @@
     let msg = '';
     if (u.status === 'available' && u.auto) msg = `Downloading update ${u.latest}…`;
     else if (u.status === 'available') { msg = `Update ${u.latest} is out`; if (u.url) { link.hidden = false; link.href = u.url; } }
-    else if (u.status === 'ready') { msg = `Update ${u.latest} is ready`; btn.hidden = false; }
+    else if (u.status === 'ready') { msg = `Update ${u.latest} is ready: it installs when you close the overlay`; btn.hidden = false; }
     box.hidden = !msg;
     $('#updmsg').textContent = msg;
     const note = { 'none': 'You have the latest version.', 'not-configured': 'Updates are not set up for this build.', 'error': 'Could not check for updates.' }[u.status];

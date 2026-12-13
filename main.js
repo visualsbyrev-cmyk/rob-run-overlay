@@ -2,7 +2,7 @@
 // Rob Run Overlay: a plain always-on-top window.
 // It never opens, reads, injects into or changes the game process, its files or its network traffic.
 // The only network calls: Kefir's public patch notes from Steam, and update checks against this app's GitHub releases.
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, Notification, net } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, shell, Notification, net, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const pkg = require('./package.json');
@@ -337,6 +337,7 @@ const newer = (a, b) => {
 async function checkUpdate() {
   if (!UPD_ON) return setUpd({ status: 'not-configured' });
   if (upd.status === 'ready') return upd;
+  if (upd.status === 'available' && upd.auto && updater) return upd; // already downloading it
   try {
     const res = await net.fetch(`https://api.github.com/repos/${UPD.owner}/${UPD.repo}/releases/latest`, {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'rob-run-overlay-updater' }
@@ -345,16 +346,25 @@ async function checkUpdate() {
     if (!res.ok) throw new Error('GitHub answered ' + res.status);
     const j = await res.json();
     const latest = String(j.tag_name || '').replace(/^v/i, '');
-    if (!latest || !newer(latest, app.getVersion())) return setUpd({ status: 'none', latest });
+    const current = (SMOKE && argVal('--smoke-version')) || app.getVersion(); // self-test: pretend to be an older version
+    if (!latest || !newer(latest, current)) return setUpd({ status: 'none', latest });
     const url = /^https:\/\//.test(j.html_url || '') ? j.html_url : '';
-    const auto = app.isPackaged && !PORTABLE; // the installer can update itself; the portable .exe gets a link
+    const auto = app.isPackaged && !PORTABLE && !SMOKE; // the installer can update itself; the portable .exe gets a link
     setUpd({ status: 'available', latest, url, auto });
     if (auto) {
       if (!updater) {
         updater = require('electron-updater').autoUpdater;
         updater.autoDownload = true;
-        updater.autoInstallOnAppQuit = true;
-        updater.on('update-downloaded', () => setUpd({ status: 'ready' }));
+        updater.autoInstallOnAppQuit = true; // installs quietly whenever the overlay closes
+        updater.on('update-downloaded', () => {
+          setUpd({ status: 'ready' });
+          // one Windows notice, in case the overlay is hidden: never restarts by itself mid-game
+          try {
+            if (Notification.isSupported()) {
+              new Notification({ title: `Rob Run Overlay ${upd.latest} is ready`, body: 'It installs the next time you close the overlay. Or press Restart in it to update now.', silent: true }).show();
+            }
+          } catch { /* notifications unavailable */ }
+        });
         updater.on('error', err => setUpd({ status: 'error', error: String(err && err.message || err) }));
       }
       updater.checkForUpdates().catch(err => setUpd({ status: 'error', error: String(err && err.message || err) }));
@@ -365,7 +375,19 @@ async function checkUpdate() {
   }
 }
 ipcMain.handle('overlay:checkUpdate', () => checkUpdate());
-ipcMain.on('overlay:installUpdate', () => { if (updater && upd.status === 'ready') updater.quitAndInstall(); });
+// Restart: install quietly (no setup wizard) and open the overlay again
+ipcMain.on('overlay:installUpdate', () => { if (updater && upd.status === 'ready') updater.quitAndInstall(true, true); });
+
+// Check at start, then every 3 hours (the overlay often stays open for days), and after the PC wakes up.
+const UPDATE_EVERY = 3 * 60 * 60 * 1000;
+let lastUpdCheck = 0;
+function scheduleUpdates() {
+  if (!UPD_ON || !app.isPackaged) return;
+  const run = () => { lastUpdCheck = Date.now(); checkUpdate(); };
+  setTimeout(run, 8000);
+  setInterval(run, UPDATE_EVERY);
+  powerMonitor.on('resume', () => { if (Date.now() - lastUpdCheck > 30 * 60 * 1000) setTimeout(run, 20000); });
+}
 
 // ---- text size ----
 const clampZoom = v => (Number.isFinite(v) ? Math.min(1.4, Math.max(0.8, v)) : 1);
@@ -750,6 +772,8 @@ function smoke() {
           }
         } catch (err) { errors.push('shot: ' + err.message); }
       }
+      // --smoke-update: ask GitHub for the latest release (never downloads during a self-test)
+      if (page && process.argv.includes('--smoke-update')) page.update = await checkUpdate();
       errors.push(...pinErrors);
       const out = { ok: !!page && errors.length === 0, page, errors, hotkeys: registered };
       process.stdout.write('SMOKE ' + JSON.stringify(out) + '\n');
@@ -791,6 +815,6 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
       for (const k of Object.keys(saved)) openPin(k, saved[k] && saved[k].title, saved[k] && saved[k].bounds);
     }
     if (SMOKE) smoke();
-    else if (UPD_ON && app.isPackaged) setTimeout(() => { checkUpdate(); }, 8000);
+    else scheduleUpdates();
   });
 }

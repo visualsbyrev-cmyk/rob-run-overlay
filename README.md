@@ -128,11 +128,11 @@ npm run dist       # build the installer and portable .exe into dist/
 
 Auto-update reads this repo's GitHub releases (`build.publish` in `package.json` points at `visualsbyrev-cmyk/rob-run-overlay`).
 
-1. Raise `version` in `package.json` and run `npm run dist` from a short path.
-2. Create a GitHub release tagged `v<version>`, for example with `gh release create v0.3.0`. Upload `dist/Rob-Run-Overlay-Setup-<version>.exe`, its `.blockmap`, `dist/latest.yml` and `dist/Rob-Run-Overlay-Portable-<version>.exe`. The installer's self-update needs `latest.yml` and the `.blockmap`.
-3. Or, with a GitHub token in the `GH_TOKEN` environment variable, run `npm run release`. It builds and uploads everything to a draft release; publish the draft on GitHub.
+1. Raise `version` in `package.json` and add its notes at the top of `src/whatsnew.js`. Commit and push.
+2. Run `npm run dist` from a short path.
+3. Run `npm run release` (needs the GitHub CLI, `gh`, signed in to the repo's account). It checks the build matches the version and the code is pushed, then publishes release `v<version>` with the Setup `.exe`, its `.blockmap`, `latest.yml` and the portable `.exe`, using the What's new lines as the release notes. `npm run release -- --dry-run` shows what it would do.
 
-Installed copies download the update in the background and ask the player to restart. Portable copies show a download link.
+Installed copies check for updates at start, every 3 hours and when the PC wakes up. They download the new version in the background, show a banner and a Windows notice, and install it quietly the next time the overlay closes (or right away with **Restart**). They never restart by themselves. Portable copies show a download link instead.
 
 ## Project layout
 

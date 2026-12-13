@@ -1,6 +1,10 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.6.2', items: [
+    'Updates arrive on their own: the overlay checks every few hours (and when your PC wakes up), downloads new versions in the background and installs them the next time you close it. It never restarts by itself mid-game.',
+    'Restart in the update banner now updates quietly, without the setup wizard, and reopens the overlay.'
+  ] },
   { v: '0.6.1', items: [
     'A friendlier installer: a proper setup wizard with desktop and Start menu shortcuts, no admin rights needed.',
     'New players get a short welcome with the setup steps and hotkeys. Settings → Getting started shows it again.'
