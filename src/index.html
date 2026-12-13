@@ -61,6 +61,18 @@
     <ul id="wnlist" class="wnl"></ul>
   </section>
 
+  <section id="welcome" class="plate wn wel" hidden>
+    <div class="wnh"><span class="sect">Welcome to Rob Run Overlay</span></div>
+    <ol class="wnl wel-steps">
+      <li><b>In Rob Run, set Display mode to Borderless Windowed.</b> Nothing can show on top of the game in fullscreen.</li>
+      <li><b>Set when your server opened</b> on the Wipe tab, or press <b>Now</b> at minute 0. The checklist follows the wipe clock.</li>
+      <li><b>Hotkeys:</b> <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd> shows or hides this window. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd> lets your clicks through to the game. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd> starts the 40-minute city timer.</li>
+      <li><b>Move it</b> by dragging the top bar; resize it from the edges. The gear opens settings, the magnifier searches everything.</li>
+    </ol>
+    <p class="fine wel-note">Unofficial fan tool, not made by Kefir. It never reads or changes the game, but Kefir hasn't said whether overlays are allowed, so use it at your own risk.</p>
+    <div class="btnrow"><button id="welgo" type="button" class="lime">Let's go</button><button id="welwipe" type="button">Set server time</button></div>
+  </section>
+
   <section id="settings" class="plate settings" hidden>
     <label for="op" class="lrow"><span class="cap">Opacity</span> <output id="opv">94%</output></label>
     <input type="range" id="op" min="35" max="100" step="1" value="94">
@@ -129,7 +141,7 @@
     <p class="fine logwarn">Off by default. Only turn it on once Kefir confirms it's allowed. It reads ROB RUN's own Player.log on your PC, read-only, and nothing else.</p>
     <p id="logst" class="sub"></p>
 
-    <div class="btnrow"><button id="updcheck" type="button">Check for updates</button><button id="wnbtn" type="button">What's new</button><span id="ver" class="sub"></span></div>
+    <div class="btnrow"><button id="updcheck" type="button">Check for updates</button><button id="wnbtn" type="button">What's new</button><button id="welbtn" type="button">Getting started</button><span id="ver" class="sub"></span></div>
     <p class="fine">A separate window only. It never reads, injects into or changes Rob Run. Run the game in borderless windowed mode so this can sit on top.</p>
   </section>
 

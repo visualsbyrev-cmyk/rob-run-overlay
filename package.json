@@ -1,21 +1,26 @@
 {
   "name": "rob-run-overlay",
   "productName": "Rob Run Overlay",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Unofficial wipe checklist, timers, calculators and price lookup for Rob Run, in a separate always-on-top window. It never reads, injects into or changes the game.",
   "main": "main.js",
+  "author": "Rob Run Overlay contributors",
+  "homepage": "https://github.com/visualsbyrev-cmyk/rob-run-overlay",
   "license": "MIT",
   "private": true,
   "scripts": {
     "start": "electron .",
     "smoke": "electron . --smoke",
     "voice": "node scripts/make-voice.js",
+    "art": "electron scripts/make-installer-art.js",
     "dist": "electron-builder --win nsis portable --publish never",
     "release": "electron-builder --win nsis portable --publish always"
   },
   "build": {
     "appId": "io.github.robrunoverlay",
     "productName": "Rob Run Overlay",
+    "copyright": "Copyright © 2026 Rob Run Overlay contributors. Unofficial fan tool, not made by Kefir.",
+    "compression": "maximum",
     "publish": {
       "provider": "github",
       "owner": "visualsbyrev-cmyk",
@@ -36,7 +41,18 @@
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
+      "license": "build/license.txt",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Rob Run Overlay",
+      "uninstallDisplayName": "Rob Run Overlay",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
       "artifactName": "Rob-Run-Overlay-Setup-${version}.${ext}"
     },
     "portable": {

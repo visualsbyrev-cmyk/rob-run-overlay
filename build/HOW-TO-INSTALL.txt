@@ -1,0 +1,55 @@
+ROB RUN OVERLAY - HOW TO INSTALL
+================================
+
+A free, unofficial wipe companion for ROB RUN: wipe checklist, city and
+grow timers, sell/jail/raid calculators, a "what to buy next" advisor,
+prices, keys and heist guides. It's a separate window on top of the game
+and never reads or changes the game.
+
+Needs: Windows 10 or 11 (64-bit).
+
+
+1. INSTALL
+----------
+Double-click  Rob-Run-Overlay-Setup-<version>.exe
+
+Windows may show a blue box: "Windows protected your PC".
+That's because the app isn't code-signed yet (signing costs money), not
+because something is wrong. Click  More info  ->  Run anyway.
+
+Then click through the installer: Next -> I Agree -> Install -> Finish.
+No admin rights needed. It adds a desktop and Start menu shortcut and
+starts the overlay when it's done.
+
+
+2. SET UP ROB RUN
+-----------------
+In ROB RUN: Settings -> Display mode -> Borderless Windowed.
+In exclusive fullscreen nothing can show on top of the game.
+
+
+3. USE IT
+---------
+Ctrl+Shift+Space   show or hide the overlay
+Ctrl+Shift+X       click-through on/off (your clicks go to the game)
+Ctrl+Shift+T       start the 40-minute city timer
+Ctrl+Shift+C       compact mode (a thin strip)
+Ctrl+K             search (click the overlay first)
+
+- Drag the top bar to move it, drag the edges to resize it.
+- On the Wipe tab, set when your server opened (or press Now at minute 0).
+- The gear button has settings: opacity, text size, voice alerts,
+  hotkeys, a second-monitor dashboard and more.
+- The pin icon on timers and heist cards pops that card out into its
+  own small window.
+
+
+GOOD TO KNOW
+------------
+- Unofficial fan tool, not made by Kefir. It never touches the game, but
+  Kefir hasn't said whether overlay apps are allowed: use at your own risk.
+- Leave "Game log (beta)" in settings OFF unless Kefir says it's fine.
+- Uninstall: Windows Settings -> Apps -> Rob Run Overlay -> Uninstall.
+  Your settings are kept in case you reinstall.
+- Antivirus warning? Some antivirus apps flag new unsigned programs.
+  The full source code is public: github.com/visualsbyrev-cmyk/rob-run-overlay

@@ -1,0 +1,65 @@
+ROB RUN OVERLAY - PLEASE READ BEFORE INSTALLING
+
+Rob Run Overlay is an unofficial, free fan tool for the game ROB RUN.
+It is not made by, endorsed by or linked to Kefir.
+
+WHAT IT DOES
+It is a separate window that sits on top of the game: a wipe checklist,
+timers, calculators, prices and guides. Everything in it is typed or
+clicked by you.
+
+WHAT IT NEVER DOES
+- It never opens, reads, injects into or changes the game, its files,
+  its memory or its network traffic.
+- It never reads your screen, records your keys or plays for you.
+- It never sends anything about you or your game anywhere. It only goes
+  online to fetch Kefir's public patch notes from Steam and to check for
+  updates of this app on GitHub (both can be turned off in settings).
+
+USE AT YOUR OWN RISK
+ROB RUN uses Easy Anti-Cheat, and Kefir's rules ban third-party changes
+to the game. This app changes nothing in the game, but Kefir has not
+said whether separate overlay apps are allowed. By installing it you
+accept that risk.
+
+The optional "game log" feature in settings reads ROB RUN's own log file
+on your PC. It is off by default. Leave it off unless Kefir confirms it
+is allowed.
+
+TIPS
+- Set ROB RUN's display mode to Borderless Windowed. Nothing can show on
+  top of the game in exclusive fullscreen.
+- Ctrl+Shift+Space shows or hides the overlay.
+- Ctrl+Shift+X turns click-through on or off, so your clicks reach the game.
+- Your settings are kept if you uninstall.
+
+Figures in the app come from guide creators' videos and robrun.info game
+data. Prices and timings can change with patches.
+
+------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Rob Run Overlay contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+The fonts (Barlow, Barlow Condensed, Permanent Marker) are under the
+SIL Open Font License; their licenses are included with the app.

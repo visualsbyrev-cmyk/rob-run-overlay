@@ -376,6 +376,24 @@
     $('#main').scrollTop = 0;
   }
   $('#wnclose').addEventListener('click', () => { $('#whatsnew').hidden = true; });
+
+  // welcome: once on a fresh install, and from settings ("Getting started")
+  function showWelcome() {
+    if (compact) setCompact(false);
+    setPanel.hidden = true; $('#setbtn').setAttribute('aria-expanded', 'false');
+    $('#whatsnew').hidden = true;
+    $('#welcome').hidden = false;
+    if (RR.tabs.current !== 'wipe') RR.tabs.show('wipe');
+    $('#main').scrollTop = 0;
+  }
+  $('#welgo').addEventListener('click', () => { $('#welcome').hidden = true; });
+  $('#welwipe').addEventListener('click', () => {
+    $('#welcome').hidden = true;
+    RR.tabs.show('wipe');
+    const o = $('#opened'); o.focus();
+    if (o.showPicker) { try { o.showPicker(); } catch { /* needs a click; focus is enough */ } }
+  });
+  $('#welbtn').addEventListener('click', showWelcome);
   $('#wnbtn').addEventListener('click', () => { setPanel.hidden = true; $('#setbtn').setAttribute('aria-expanded', 'false'); showWhatsNew(null, (WN[0] || {}).v || '0'); });
 
   // patch alerts: check Steam every 30 minutes; mark the More tab until it's opened
@@ -553,6 +571,8 @@
       // what's new: once after the version changes (not on a first install)
       const seenV = RR.store.get('seen-version', null);
       if (info.version && seenV && seenV !== info.version) showWhatsNew(seenV, info.version);
+      // a fresh install (no checklist ticks or settings yet) gets the welcome instead
+      else if (!seenV && info.welcome && !RR.store.get('wipe-v1', null) && !RR.store.get('prefs', null)) showWelcome();
       if (info.version) RR.store.set('seen-version', info.version);
     }).catch(() => { /* keep defaults */ });
   } else {

@@ -242,6 +242,12 @@ body.cb .hbar i{background:var(--blue)}
 .wnl{margin:8px 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.4;color:var(--ink)}
 .wnl li{margin:0 0 4px}
 .wnl li::marker{color:var(--lime)}
+/* first-run welcome */
+.wel-steps li{margin:0 0 7px}
+.wel-steps li::marker{font:800 italic 14px var(--cond)}
+.wel kbd{display:inline-block;min-width:14px;margin:0 2px 1px 0;padding:1px 5px;border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:3px;
+  font:600 11.5px/1.3 var(--cond);letter-spacing:.04em;text-transform:uppercase;text-align:center;color:var(--ink);background:rgba(255,255,255,.07)}
+.wel-note{margin:6px 0 10px;color:var(--orange)}
 
 /* settings extras */
 .unset{font:600 12px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}

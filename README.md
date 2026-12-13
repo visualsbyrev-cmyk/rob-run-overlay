@@ -52,7 +52,7 @@ Even so, Kefir's rules are broad and they haven't said where the line is for sep
 
 Downloads will be on the [Releases page](https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases) once Kefir confirms the overlay is allowed. Until then you can build it yourself (see below).
 
-1. Install with `Rob-Run-Overlay-Setup-<version>.exe` (it can update itself), or run `Rob-Run-Overlay-Portable-<version>.exe` without installing (it shows a download link when an update is out).
+1. Install with `Rob-Run-Overlay-Setup-<version>.exe`: a short wizard (Next → I Agree → Install → Finish) with no admin rights needed. It adds desktop and Start menu shortcuts, starts the overlay, and can update itself. Or run `Rob-Run-Overlay-Portable-<version>.exe` without installing (it shows a download link when an update is out). New players get a short welcome card the first time; **Settings → Getting started** shows it again.
 2. In Rob Run, set the display mode to **borderless windowed**. In exclusive fullscreen nothing can show on top of the game.
 3. Drag the overlay by its top bar and resize it from its edges. It remembers its size and position. In settings (gear icon) you can snap it to a corner or lock it in place.
 
@@ -120,8 +120,9 @@ npm run dist       # build the installer and portable .exe into dist/
 - `--smoke-hold=<ms>`: keep running after the report (for example to open the stream widget from a browser).
 - `--shot-pin=<file.png>`: also save the first pinned card (open one with `--shot-js`, e.g. `RR.pins.open('timer:city')`).
 - `--shot-dash`: take the picture in dashboard layout at 1600 × 900.
+- `--shot-welcome`: show the first-run welcome card (self-tests skip it otherwise).
 
-`npx electron scripts/make-icon.js` redraws `build/icon.png`.
+`npx electron scripts/make-icon.js` redraws `build/icon.png`. `npm run art` redraws the installer's sidebar picture (`build/installerSidebar.bmp`). The installer's disclaimer page is `build/license.txt`, and `build/HOW-TO-INSTALL.txt` is a plain guide to send along with the installer.
 
 ## Publishing updates
 

@@ -665,6 +665,7 @@ ipcMain.handle('overlay:info', () => ({
   displays: screen.getAllDisplays().length,
   zoom: clampZoom(cfg.zoom),
   version: app.getVersion(),
+  welcome: !SMOKE || process.argv.includes('--shot-welcome'), // self-tests skip the first-run welcome
   portable: PORTABLE,
   updates: UPD_ON
 }));

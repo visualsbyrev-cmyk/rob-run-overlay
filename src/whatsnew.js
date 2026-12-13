@@ -1,6 +1,10 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.6.1', items: [
+    'A friendlier installer: a proper setup wizard with desktop and Start menu shortcuts, no admin rights needed.',
+    'New players get a short welcome with the setup steps and hotkeys. Settings → Getting started shows it again.'
+  ] },
   { v: '0.6.0', items: [
     'Pins: the pin icon on a timer, heist card, the advisor\'s best buy or the next step puts that card in its own small always-on-top window.',
     'Second-monitor dashboard (Settings → Window): the checklist, timers and a third tab side by side on a whole screen.',
