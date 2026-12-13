@@ -387,6 +387,16 @@
     $('#main').scrollTop = 0;
   }
   $('#welgo').addEventListener('click', () => { $('#welcome').hidden = true; });
+  // the welcome card's two options mirror the ones in Settings → Window (kept in step both ways)
+  const syncWelcome = () => {
+    $('#welgame').checked = $('#gamewatch').checked;
+    $('#welstartup').checked = $('#startup').checked;
+    $('#welstartup').disabled = $('#startup').disabled;
+  };
+  $('#welgame').addEventListener('change', e => { const s = $('#gamewatch'); s.checked = e.target.checked; s.dispatchEvent(new Event('change')); });
+  $('#welstartup').addEventListener('change', e => { const s = $('#startup'); s.checked = e.target.checked; s.dispatchEvent(new Event('change')); });
+  $('#welsite').addEventListener('click', () => window.open('https://visualsbyrev-cmyk.github.io/rob-run-overlay/'));
+  new MutationObserver(syncWelcome).observe($('#welcome'), { attributes: true, attributeFilter: ['hidden'] });
   $('#welwipe').addEventListener('click', () => {
     $('#welcome').hidden = true;
     RR.tabs.show('wipe');

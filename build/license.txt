@@ -1,4 +1,7 @@
-ROB RUN OVERLAY - PLEASE READ BEFORE INSTALLING
+ROB RUN OVERLAY - PLEASE READ, THEN CLICK "I AGREE"
+
+Clicking I Agree installs it in a few seconds (no admin rights needed),
+adds desktop and Start menu shortcuts, and opens it for you.
 
 Rob Run Overlay is an unofficial, free fan tool for the game ROB RUN.
 It is not made by, endorsed by or linked to Kefir.

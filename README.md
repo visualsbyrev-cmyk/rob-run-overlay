@@ -54,7 +54,7 @@ Even so, Kefir's rules are broad and they haven't said where the line is for sep
 
 **[Download the latest version](https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases/latest)** from the Releases page (Windows 10 or 11, 64-bit). Or build it yourself (see below).
 
-1. Install with `Rob-Run-Overlay-Setup-<version>.exe`: a short wizard (Next → I Agree → Install → Finish) with no admin rights needed. It adds desktop and Start menu shortcuts, starts the overlay, and can update itself. Or run `Rob-Run-Overlay-Portable-<version>.exe` without installing (it shows a download link when an update is out). New players get a short welcome card the first time; **Settings → Getting started** shows it again.
+1. Install with `Rob-Run-Overlay-Setup-<version>.exe`: one click: read the short note, click **I Agree**, and it installs in a few seconds (no admin rights needed), adds desktop and Start menu shortcuts, opens the overlay, and keeps itself up to date. Or run `Rob-Run-Overlay-Portable-<version>.exe` without installing (it shows a download link when an update is out). New players get a short welcome card the first time; **Settings → Getting started** shows it again.
 2. In Rob Run, set the display mode to **borderless windowed**. In exclusive fullscreen nothing can show on top of the game.
 3. Drag the overlay by its top bar and resize it from its edges. It remembers its size and position. In settings (gear icon) you can snap it to a corner or lock it in place.
 

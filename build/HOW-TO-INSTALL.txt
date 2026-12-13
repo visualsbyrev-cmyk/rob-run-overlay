@@ -17,9 +17,10 @@ Windows may show a blue box: "Windows protected your PC".
 That's because the app isn't code-signed yet (signing costs money), not
 because something is wrong. Click  More info  ->  Run anyway.
 
-Then click through the installer: Next -> I Agree -> Install -> Finish.
-No admin rights needed. It adds a desktop and Start menu shortcut and
-starts the overlay when it's done.
+Read the short note and click I Agree. That's it: it installs in a few
+seconds (no admin rights needed), adds a desktop and Start menu shortcut
+and opens the overlay. The first screen lets you turn on "Start with
+Windows" and open the website.
 
 
 2. SET UP ROB RUN

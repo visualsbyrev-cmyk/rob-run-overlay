@@ -62,15 +62,19 @@
   </section>
 
   <section id="welcome" class="plate wn wel" hidden>
-    <div class="wnh"><span class="sect">Welcome to Rob Run Overlay</span></div>
+    <div class="wel-h"><img src="img/icon.png" width="36" height="36" alt=""><span><span class="sect">Welcome to Rob Run Overlay</span><span class="wel-sub">Installed and ready. Four quick things:</span></span></div>
     <ol class="wnl wel-steps">
       <li><b>In Rob Run, set Display mode to Borderless Windowed.</b> Nothing can show on top of the game in fullscreen.</li>
       <li><b>Set when your server opened</b> on the Wipe tab, or press <b>Now</b> at minute 0. The checklist follows the wipe clock.</li>
       <li><b>Hotkeys:</b> <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd> shows or hides this window. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>X</kbd> lets your clicks through to the game. <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd> starts the 40-minute city timer.</li>
       <li><b>Move it</b> by dragging the top bar; resize it from the edges. The gear opens settings, the magnifier searches everything.</li>
     </ol>
+    <div class="wel-opts">
+      <label class="chk"><input type="checkbox" id="welgame"> Show when ROB RUN starts, hide when it closes</label>
+      <label class="chk"><input type="checkbox" id="welstartup"> Start with Windows (waits in the tray until you play)</label>
+    </div>
     <p class="fine wel-note">Unofficial fan tool, not made by Kefir. It never reads or changes the game, but Kefir hasn't said whether overlays are allowed, so use it at your own risk.</p>
-    <div class="btnrow"><button id="welgo" type="button" class="lime">Let's go</button><button id="welwipe" type="button">Set server time</button></div>
+    <div class="btnrow"><button id="welgo" type="button" class="lime">Let's go</button><button id="welwipe" type="button">Set server time</button><button id="welsite" type="button">Website</button></div>
   </section>
 
   <section id="settings" class="plate settings" hidden>

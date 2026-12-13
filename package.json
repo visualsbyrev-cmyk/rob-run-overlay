@@ -1,7 +1,7 @@
 {
   "name": "rob-run-overlay",
   "productName": "Rob Run Overlay",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Unofficial wipe checklist, timers, calculators and price lookup for Rob Run, in a separate always-on-top window. It never reads, injects into or changes the game.",
   "main": "main.js",
   "author": "Rob Run Overlay contributors",
@@ -41,13 +41,9 @@
       ]
     },
     "nsis": {
-      "oneClick": false,
+      "oneClick": true,
       "perMachine": false,
-      "allowElevation": true,
-      "allowToChangeInstallationDirectory": true,
       "license": "build/license.txt",
-      "installerSidebar": "build/installerSidebar.bmp",
-      "uninstallerSidebar": "build/installerSidebar.bmp",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Rob Run Overlay",

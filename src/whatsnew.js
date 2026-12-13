@@ -1,6 +1,10 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.7.2', items: [
+    'One-click installer: read the short note, click I Agree, and it installs in a few seconds and opens. No wizard pages.',
+    'The welcome card for new players now has "Start with Windows", "Show when ROB RUN starts" and a link to the website.'
+  ] },
   { v: '0.7.1', items: [
     'Fixed: a stray letter in a number box (like "29e" for bushes) was quietly counted as 0. Number boxes now only take digits, and anything unreadable is outlined in red.',
     'Grow rooms now show bags per harvest and the bag value the way the game shows it (base prices), next to what it sells for at your Notoriety, so you can check a real harvest against it.'
