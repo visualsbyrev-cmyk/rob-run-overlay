@@ -4,7 +4,7 @@ window.RR_WHATSNEW = [
   { v: '0.4.0', items: [
     'Spoken alerts for timers and the city timer, voiced by ElevenLabs.',
     'Grow farm inventory: bush rarities per room, payout per harvest and per hour, last-day harvest-or-sell advice.',
-    'New Guide tab: heist cards (what to bring, steps, payout) and a car comparison.',
+    'New Guide tab: heist cards (what to bring, steps, payout) and a car comparison with top speed, acceleration, handling and cargo.',
     'Raid calculator on the Calc tab: your base defense and the decoders a raider needs.',
     'More hotkeys: grow, reactor, freezer and bench timers, next checklist step, next tab. Set them in settings.',
     'Patch alerts when Kefir posts new patch notes.',
