@@ -80,35 +80,65 @@
     } catch { /* no audio device */ }
   };
   // ---- spoken alerts: bundled ElevenLabs clips (voice/clips.js) or the Windows voice as a fallback ----
+  // Alerts are queued and spoken one at a time, so two timers finishing together don't talk over each other.
   let lastSay = { id: '', at: 0 };
-  const speak = (text, vol) => {
+  const sayQ = []; // { id, clip, line, at }
+  let saying = false;
+  const SAY_GAP = 350; // pause between two lines
+  const SAY_STALE = 60 * 1000; // a line still waiting after this long is dropped
+  const SAY_MAX = 6;
+  const sayDone = () => { saying = false; setTimeout(sayNext, SAY_GAP); };
+  const speak = (text, vol, done) => {
     if (!text || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return false;
     try {
       const u = new SpeechSynthesisUtterance(text);
       u.volume = vol; u.rate = 1.05;
-      window.speechSynthesis.cancel();
+      let fin = false;
+      const end = () => { if (!fin) { fin = true; if (done) done(); } };
+      u.onend = end; u.onerror = end;
+      setTimeout(end, 15000); // never let one stuck line hold up the rest
       window.speechSynthesis.speak(u);
       return true;
     } catch { return false; }
   };
+  function sayNext() {
+    if (saying) return;
+    while (sayQ.length && Date.now() - sayQ[0].at > SAY_STALE) sayQ.shift();
+    const it = sayQ.shift();
+    if (!it) return;
+    saying = true;
+    const vol = Math.min(1, Math.max(0, Number(RR.prefs.voiceVol) || 0));
+    const fallback = () => { if (!speak(it.line, vol, sayDone)) sayDone(); };
+    if (it.clip) {
+      try {
+        const a = new Audio('voice/' + it.clip);
+        a.volume = vol;
+        let fin = false;
+        const end = () => { if (!fin) { fin = true; sayDone(); } };
+        a.onended = end;
+        a.onerror = () => { if (!fin) { fin = true; fallback(); } };
+        setTimeout(end, 15000);
+        a.play().catch(() => { if (!fin) { fin = true; fallback(); } });
+        return;
+      } catch { /* fall through to the Windows voice */ }
+    }
+    fallback();
+  }
   // RR.say(id) speaks a line from window.RR_VOICE_LINES; RR.say(id, text) speaks custom text (Windows voice only).
+  // Returns true when the line will be spoken (now, or after the ones already waiting).
   RR.say = (id, text) => {
     if (!RR.prefs.voice) return false;
     const now = Date.now();
     if (lastSay.id === id && now - lastSay.at < 1500) return true; // same alert twice in a row
     lastSay = { id, at: now };
-    const vol = Math.min(1, Math.max(0, Number(RR.prefs.voiceVol) || 0));
     const clip = !text && (window.RR_VOICE_CLIPS || {})[id];
     const line = text || (window.RR_VOICE_LINES || {})[id];
-    if (clip) {
-      try {
-        const a = new Audio('voice/' + clip);
-        a.volume = vol;
-        a.play().catch(() => speak(line, vol));
-        return true;
-      } catch { /* fall through to the Windows voice */ }
-    }
-    return speak(line, vol);
+    if (!clip && (!line || !window.speechSynthesis)) return false;
+    if (sayQ.some(q => q.id === id && !text)) return true; // already waiting to be said
+    if (sayQ.length >= SAY_MAX) sayQ.shift();
+    sayQ.push({ id, clip, line, at: now });
+    sayNext();
+    return true;
   };
   RR.hasLine = id => !!(window.RR_VOICE_LINES || {})[id];
 
