@@ -101,29 +101,30 @@
     keycard: k => `Opens the ${k.opens.toLowerCase()}.`,
     id: k => `Opens the ${k.opens.toLowerCase()}.`
   };
-  const BRING = {
-    room: 'The key, a bag with room, and lockpicks for locked containers inside.',
-    safe: 'The key. A Mini Drill also opens store, hotel and cottage safes.',
-    keycard: 'The card and a bag with room.',
-    id: 'The card and a bag with room.'
-  };
   const row = (dt, dd, cls) => (dd ? `<dt>${esc(dt)}</dt><dd${cls ? ` class="${cls}"` : ''}>${dd}</dd>` : '');
 
+  // the game's item icons (img/*.webp) for keys and what spawns; small line glyphs (icons.js) for place and door
+  const ICONS = (typeof window !== 'undefined' && window.RR_ICONS) || {};
+  const svg = name => (ICONS[name] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>` : '');
+  const IMG = /^[a-z0-9_]{1,40}$/;
+  const img = (name, cls) => (IMG.test(name || '') ? `<img class="${cls || ''}" src="img/${name}.webp" alt="" draggable="false">` : '');
+  const ic = self => ([name, n, label]) => `<span class="ic" title="${esc(label)}">${img(name === 'self' ? self : name)}${n ? `<b>×${n}</b>` : ''}<small>${esc(label)}</small></span>`;
+  const icRow = (cap, list, self) => (list && list.length ? `<div class="sec"><span class="cap">${esc(cap)}</span><div class="ics">${list.map(ic(self)).join('')}</div></div>` : '');
+
   function keyCard(m) {
-    const k = m.key;
-    const get = k.get || (k.inside ? '' : GET[k.type] ? GET[k.type](k) : '');
+    const k = m.key, item = k.type === 'tool' || k.type === 'barter';
+    const get = k.get || (k.room ? '' : GET[k.type] ? GET[k.type](k) : '');
     return {
       cls: TIER_CLS[k.tier] || 't-none',
       html: `<div class="top"><span class="kind">${esc(KIND[k.type] || 'Key')}</span>${k.tier ? `<span class="chip">${esc(k.tier)}</span>` : ''}</div>
-        <h1>${esc(k.game)}</h1>
-        <dl>${row(k.type === 'tool' || k.type === 'barter' ? 'Use' : 'Where', esc(k.type === 'tool' || k.type === 'barter' ? k.opens : k.place))}
-        ${k.type === 'tool' || k.type === 'barter' ? '' : row('Opens', esc(k.opens))}
-        ${row('In the room', esc(k.inside || ''))}
-        ${row('Building', esc(k.bldg || ''))}
-        ${row('You get', esc(get))}
-        ${k.inside ? '' : row('Bring', esc(BRING[k.type] || ''))}
-        ${k.fence != null ? row('Sells for', money(k.fence) + ' <span style="font:400 12px var(--body);color:var(--mut)">at the Fence</span>', 'money') : ''}</dl>
-        ${k.note ? `<p class="note">${esc(k.note)}</p>` : ''}`
+        <div class="hero">${img(k.icon, 'heroimg')}<h1>${esc(k.game)}</h1></div>
+        <div class="meta">${item ? `<span>${svg('tag')}${esc(k.opens)}</span>` : `<span>${svg('pin')}${esc(k.place)}</span><span>${svg('door')}${esc(k.opens)}</span>`}</div>
+        ${k.room ? icRow('In the room', k.room.spawns) + icRow('Can drop', k.room.loot) : ''}
+        ${icRow(k.room ? 'Whole building' : 'In the building', k.bldgIcons)}
+        ${icRow('Bring', k.bring, k.icon)}
+        ${get ? `<p class="note">${esc(get)}</p>` : ''}
+        ${k.fence != null ? `<div class="sell"><span class="cap">Sells for</span><b>${money(k.fence)}</b><small>at the Fence</small></div>` : ''}
+        ${k.note ? `<p class="note dim">${esc(k.note)}</p>` : ''}`
     };
   }
   function itemCard(m) {

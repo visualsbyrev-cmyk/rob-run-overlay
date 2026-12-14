@@ -9,7 +9,7 @@
 html,body{margin:0;background:#141416;color:var(--ink);font:13px/1.35 var(--body);overflow:hidden;user-select:none;cursor:default}
 [hidden]{display:none!important}
 
-.card{position:relative;width:300px;box-sizing:border-box;padding:12px 13px 12px;overflow:hidden;
+.card{position:relative;width:320px;box-sizing:border-box;padding:12px 13px 12px;overflow:hidden;
   background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--acc) 15%,transparent) 0%,transparent 55%),
     linear-gradient(165deg,#252528 0%,#19191b 55%,#131315 100%)}
 .card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.028) 0 2px,transparent 2px 13px)}
@@ -29,3 +29,26 @@ dd b{font-weight:600}
 dd.money{font:700 italic 16px/1.2 var(--cond);letter-spacing:.02em;color:var(--acc)}
 .note{margin:8px 0 0;color:var(--mut);font-size:12px}
 .foot{margin:9px 0 0;color:var(--dim);font:600 10.5px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase}
+
+/* icon rows: what's in the room / building, what can drop, what to bring */
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:-2px 0 8px;color:var(--mut)}
+.meta span{display:inline-flex;align-items:center;gap:5px}
+.meta svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec{margin:7px 0 0}
+.sec .cap{display:block;margin-bottom:4px;font:600 11px/1.2 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.ic{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 3px 5px;border-radius:5px;
+  background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);text-align:center;min-width:0}
+.ic img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.ic b{position:absolute;top:3px;right:4px;font:700 italic 12px/1 var(--cond);color:var(--acc)}
+.ic small{font:600 10.5px/1.1 var(--cond);letter-spacing:.02em;color:var(--mut);overflow-wrap:anywhere}
+.sell{display:flex;align-items:baseline;gap:7px;margin:9px 0 0}
+.sell .cap{font:600 11px/1.2 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.sell b{font:800 italic 20px/1 var(--cond);color:var(--acc)}
+.sell small{color:var(--mut);font-size:12px}
+.note.dim{color:var(--dim)}/* the key's own game icon beside its name */
+.hero{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.hero h1{margin:0;flex:1;min-width:0}
+.heroimg{flex:none;width:64px;height:64px;object-fit:contain;padding:4px;border-radius:6px;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--acc) 28%,transparent),rgba(255,255,255,.04) 70%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}

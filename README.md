@@ -32,7 +32,7 @@ You also get:
 - Quick search (Ctrl+K in the overlay, or your own global hotkey): prices, cars, parts, keys, heists, checklist steps, tools and settings.
 - Text size, colorblind-friendly colors, snapping to a screen corner, locking the position, changing the hotkeys, auto-updates and a "What's new" note after each update.
 
-Not made by or linked to Kefir. Figures are what guide creators reported in their videos (Nov to Dec 2026) plus robrun.info game data, and prices can change by server or patch. Grow, cook and respawn times aren't published by Kefir. The defaults are creator estimates, and you can edit every one of them.
+Not made by or linked to Kefir. The item icons in `src/scan/img` are ROB RUN's own (© Kefir), used only to show which key or item is which. Figures are what guide creators reported in their videos (Nov to Dec 2026) plus robrun.info game data, and prices can change by server or patch. Grow, cook and respawn times aren't published by Kefir. The defaults are creator estimates, and you can edit every one of them.
 
 ## Does it touch the game?
 

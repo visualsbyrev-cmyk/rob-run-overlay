@@ -1182,7 +1182,7 @@ function smoke() {
           const scanShot = argVal('--shot-scan');
           if (scanShot && sc.win && !sc.win.isDestroyed()) {
             sc.win.setContentProtection(false);
-            sc.win.setBounds({ x: -30000, y: -32000, width: 340, height: 260 });
+            sc.win.setBounds({ x: -30000, y: -32000, width: 360, height: 520 });
             sc.win.showInactive();
             await new Promise(r => setTimeout(r, 700));
             sc.win.webContents.invalidate();

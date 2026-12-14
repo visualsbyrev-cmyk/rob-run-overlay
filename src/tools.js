@@ -571,7 +571,7 @@
       if (!list.length) return '';
       return `<div class="tl-kg" data-kg="${g.type}">
         <div class="tl-head tl-khead"><span class="lab tl-sm"><span class="pn">${esc(g.t)}</span></span><span class="tl-kd">${esc(g.d)}</span></div>
-        <div class="plate tl-klist">${list.map(k => `<div class="tl-kr" data-q="${esc(keyText(k))}">
+        <div class="plate tl-klist">${list.map(k => `<div class="tl-kr${k.icon ? ' tl-kri' : ''}" data-q="${esc(keyText(k))}">${k.icon && /^[a-z0-9_]+$/.test(k.icon) ? `<img class="tl-kic" src="scan/img/${k.icon}.webp" alt="" loading="lazy">` : ''}
           <b class="tl-pn">${esc(k.place)}</b><span class="tl-chips">${tierChip(k.tier)}${k.fence != null ? `<span class="chip tl-pc"><i>Fence</i> ${RR.money(k.fence)}</span>` : ''}</span>
           <p class="tl-pnote"><span class="tl-op">${esc(k.opens)}</span>${k.note ? ' · ' + esc(k.note) : ''}${k.inside ? ' · In the room: ' + esc(k.inside) : ''}${k.bldg ? ' · Building: ' + esc(k.bldg) : ''}${k.get ? ' · ' + esc(k.get) : ''}</p></div>`).join('')}</div>
       </div>`;

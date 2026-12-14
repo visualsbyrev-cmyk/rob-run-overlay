@@ -224,5 +224,45 @@
     "Room Key (left hidden room, Gas Station, Downtown)": "1 large safe (powder, sometimes a growing bush), 3 cupboards or drawers, a substances (drug cargo) spot and a computer to hack. Bring a Mini Drill and a USB Hacking Tool.",
     "Room Key (right hidden room, Gas Station, Downtown)": "2 large safes, 7 spare-parts (cargo) spots, a bank cash or gold spot, a cupboard and a computer to hack; can hold an Epic or Legendary growing bush. Bring 2 Mini Drills and a USB Hacking Tool."
   };
-  for (const k of window.RR_KEYS) { if (BLDG[k.game]) k.bldg = BLDG[k.game]; if (INSIDE[k.game]) k.inside = INSIDE[k.game]; }
+  // the same, as icon rows for the scan card: [icon, count, label]; icon = a file in src/scan/img ('self' = the key's own icon)
+  const ROOM = {
+    "Room Key (left hidden room, Gas Station, Downtown)": {
+      spawns: [['safe', 1, 'Large safe'], ['cabinet', 3, 'Cupboards'], ['drugs', 1, 'Substances'], ['pc', 1, 'Computer to hack']],
+      loot: [['powder', 0, 'Powder'], ['bush', 0, 'Bush, sometimes']],
+      bring: [['mini_drill', 1, 'Mini Drill'], ['usb', 1, 'USB Hacking Tool']]
+    },
+    "Room Key (right hidden room, Gas Station, Downtown)": {
+      spawns: [['safe', 2, 'Large safes'], ['parts', 7, 'Spare parts'], ['gold', 1, 'Cash or gold'], ['cabinet', 1, 'Cupboard'], ['pc', 1, 'Computer to hack']],
+      loot: [['bush', 0, 'Epic or Legendary bush'], ['parts', 0, 'Spare Parts Crate'], ['cash', 0, 'Cash']],
+      bring: [['mini_drill', 2, 'Mini Drills'], ['usb', 1, 'USB Hacking Tool']]
+    }
+  };
+  const BRING = { safe: [['self', 1, 'The key'], ['mini_drill', 0, 'or a Mini Drill']], room: [['self', 1, 'The key'], ['lockpick', 0, 'Lockpicks'], ['bag', 0, 'A bag']], keycard: [['self', 1, 'The card'], ['bag', 0, 'A bag']], id: [['self', 1, 'The card'], ['bag', 0, 'A bag']] };
+  // the game's own item icon for each key (src/scan/img, taken from ROB RUN's UI atlas; © Kefir)
+  const ICON = { 'Deposit Box Keys': 'deposit_box', 'Code Tablet': 'tablet', Lockpick: 'lockpick', 'Mini Drill': 'mini_drill', Drill: 'drill', 'Master Key': 'master_key' };
+  const KEYNO = { 'Safe Key': ['Seasons Hotel', 'Reef Hotel', 'Strip Club', 'Northern Downtown', 'Pharmacy, Sunny', 'pier', 'Mansion', 'Central Downtown', 'Convenience Store, Sunny', 'Pharmacy, Downtown', 'Café, Downtown', 'Gas Station', 'Electronics', 'Cottages'],
+    'Room Key': ['Gun Shop, Sunny', 'Equipment Store, Sunny', 'Gun Shop, Downtown', 'Equipment Store, Downtown', 'left hidden', 'right hidden', 'Cottages', 'Pharmacy, Downtown', 'Pharmacy, Sunny', 'Convenience Store, Downtown', 'Convenience Store, Sunny', 'Hotels', 'VIP room'],
+    Keycard: ['Grand Hotel', 'Police Station', 'Cottages', null, null, 'Gallery'], 'ID Card': [null, null, null, 'armory', 'gold vault'] };
+  const KEYFILE = { 'Safe Key': 'safe_key_', 'Room Key': 'room_key_', Keycard: 'vip_key_', 'ID Card': 'vip_key_' };
+  for (const k of window.RR_KEYS) {
+    const kind = Object.keys(KEYNO).find(x => k.game && k.game.startsWith(x + ' ('));
+    if (!kind) continue;
+    const i = KEYNO[kind].findIndex(w => w && k.game.includes(w));
+    if (i >= 0) ICON[k.game] = KEYFILE[kind] + (i + 1);
+  }
+  const bldgIcons = s => {
+    const out = [];
+    const safe = /(\d+) safes?/.exec(s), cab = /(\d+) cabinets?/.exec(s);
+    if (safe) out.push(['safe', Number(safe[1]), Number(safe[1]) === 1 ? 'Safe' : 'Safes']);
+    if (cab) out.push(['cabinet', Number(cab[1]), 'Cabinets']);
+    if (/plants/.test(s)) out.push(['bush', 0, 'Exotic plants']);
+    return out;
+  };
+  for (const k of window.RR_KEYS) {
+    if (BLDG[k.game]) { k.bldg = BLDG[k.game]; k.bldgIcons = bldgIcons(k.bldg); }
+    if (INSIDE[k.game]) k.inside = INSIDE[k.game];
+    if (ROOM[k.game]) k.room = ROOM[k.game];
+    k.bring = (ROOM[k.game] && ROOM[k.game].bring) || BRING[k.type] || null;
+    k.icon = ICON[k.game] || null;
+  }
 })();
