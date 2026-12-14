@@ -641,6 +641,32 @@
   }
   // at = when the game logged it. Uses from before the newest table time are already counted (live, caught up
   // at start, or "Harvested all"), so a restart never counts the same harvest twice.
+  // No table is ready by our clock, yet the game says one was harvested: our grow time is too long (Kefir publishes
+  // none). If a table is at least EARLY_OK of the way through, take it as harvested (the one furthest along) and
+  // shorten the base grow time to match, so the next cycle lines up with the game. Uses earlier than that
+  // (pressing E on a table that's still growing) are ignored.
+  const EARLY_OK = 0.75;
+  function earlyHarvest(rooms, now) {
+    let best = null;
+    for (const i of rooms) {
+      const r = G.rooms[i - 1], ms = growMs(r);
+      for (let j = 0; j < r.tables; j++) {
+        const st0 = r.th[j];
+        if (!st0 || st0 >= now) continue;
+        const f = (now - st0) / ms;
+        if (f >= EARLY_OK && f < 1 && (!best || f > best.f)) best = { i, j, f, el: now - st0, pct: growPct(r) };
+      }
+    }
+    if (!best) return null;
+    const base = Math.round(best.el * (1 + best.pct / 100) / MIN * 10) / 10;
+    if (base >= 5 && base < G.base) {
+      G.base = base; saveG();
+      logAlert('grow-time-learned');
+      if (R.gbase) R.gbase.value = String(base);
+      document.querySelectorAll('input[data-in="growbase"]').forEach(el => { el.value = String(base); });
+    }
+    return { i: best.i, j: best.j };
+  }
   function autoGrow(at) {
     const real = Date.now();
     const now = at && at <= real + 5000 ? Math.min(at, real) : real;
@@ -653,7 +679,8 @@
     const here = picks[0] && (picks[0].ready >= 0 ? picks[0].ready : picks[0].idle) >= 0 ? picks[0] : null;
     const hit = here ? { i: here.i, j: here.ready >= 0 ? here.ready : here.idle }
       : (p => (p ? { i: p.i, j: p.ready } : null))(picks.find(p => p.ready >= 0)) ||
-        (p => (p ? { i: p.i, j: p.idle } : null))(picks.find(p => p.idle >= 0));
+        (p => (p ? { i: p.i, j: p.idle } : null))(picks.find(p => p.idle >= 0)) ||
+        earlyHarvest(order, now);
     if (!hit) return;
     lastTable = now; lastRoom = hit.i;
     harvestTable(hit.i, hit.j, now);
