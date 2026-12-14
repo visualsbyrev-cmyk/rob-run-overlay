@@ -20,6 +20,13 @@ const APP_ID = (pkg.build && pkg.build.appId) || 'io.github.robrunoverlay';
 // needed for Windows notifications. Unpackaged (developer) runs use their own id: Electron adds an 'Electron'
 // Start menu shortcut for it, and with the same id Windows would list the installed app as 'Electron' in search.
 if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? APP_ID : APP_ID + '.dev');
+// ...and that 'Electron' shortcut is removed again when a developer run quits, so it never shows up in search
+if (process.platform === 'win32' && !app.isPackaged) {
+  app.on('will-quit', () => {
+    const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Electron.lnk');
+    try { if (shell.readShortcutLink(lnk).target.toLowerCase() === process.execPath.toLowerCase()) fs.unlinkSync(lnk); } catch { /* none */ }
+  });
+}
 
 // Hotkeys go through Windows' RegisterHotKey (Electron globalShortcut): no keyboard hooks.
 // '' = not set. The newer actions start unset so they never steal a combo another app uses.
