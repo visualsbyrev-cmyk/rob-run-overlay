@@ -1,4 +1,6 @@
 'use strict';
+// Glass look unless Classic is on (main.js passes ?theme=)
+if (new URLSearchParams(location.search).get('theme') !== 'classic') document.documentElement.classList.add('glass');
 // A pinned card. The overlay window sends the card; timers count down here so they stay smooth.
 // All text goes in with textContent. The kind of card comes from its key (?key=timer:grow-1 etc.).
 (() => {

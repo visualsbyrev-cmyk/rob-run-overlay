@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('overlay', {
   installUpdate: () => ipcRenderer.send('overlay:installUpdate'),
   info: () => ipcRenderer.invoke('overlay:info'),
   setZoom: v => ipcRenderer.send('overlay:zoom', Number(v)),
+  setTheme: v => ipcRenderer.send('overlay:theme', String(v)),
   widget: (on, port) => ipcRenderer.invoke('overlay:widget', !!on, Number.isInteger(port) ? port : undefined),
   widgetStatus: () => ipcRenderer.invoke('overlay:widgetStatus'),
   widgetState: s => ipcRenderer.send('overlay:widgetState', s),

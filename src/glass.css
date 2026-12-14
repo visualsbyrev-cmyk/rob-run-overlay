@@ -1,0 +1,220 @@
+/* Glass look (the default since 0.10.0): frosted dark panels, soft gold and purple glow, rounded pills, Inter,
+   no italic caps. "Classic look" in Settings turns it off (body loses .glass) and the game-styled look comes back.
+   Everything here is scoped to body.glass, so it only overrides. Loaded last. */
+@font-face{font-family:Inter;font-style:normal;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:700;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:800;src:url(fonts/inter-latin-800-normal.woff2) format("woff2")}
+
+body.glass{
+  --plate:rgba(255,255,255,.055);
+  --tile:rgba(255,255,255,.045);
+  --ink:#f1eff6;
+  --mut:#a6a2b3;
+  --red:#ff6b6b;
+  --marker:#ffc531;
+  --lime:#ffc531;          /* the action color: gold, like RobRun Companion */
+  --limeink:#1a1408;
+  --blue:#8fb4ff;
+  --orange:#ffb35c;
+  --paper:rgba(255,255,255,.1);
+  --tape:transparent;
+  --purple:#c56be8;
+  --good:#6ee7a0;
+  --line:rgba(255,255,255,.085);
+  --cond:Inter,"Segoe UI",sans-serif;
+  --body:Inter,"Segoe UI",sans-serif;
+  --hand:Inter,"Segoe UI",sans-serif;
+  --gr:14px;   /* card radius */
+  --gs:10px;   /* small radius */
+  font-size:13.5px;
+  background:
+    radial-gradient(120% 55% at 100% 0%,rgba(255,197,49,.13),transparent 60%),
+    radial-gradient(90% 50% at 0% 100%,rgba(197,107,232,.14),transparent 62%),
+    #16141b;
+}
+body.glass::before{display:none}
+/* No italic, no shouting caps: calm text. Small labels (.cap) keep their caps. */
+body.glass *{font-style:normal!important;text-transform:none!important}
+body.glass .cap,body.glass .unset,body.glass .pw{text-transform:uppercase!important;letter-spacing:.1em;font-weight:600;font-size:10.5px}
+body.glass :focus-visible{outline-color:var(--lime)}
+
+/* buttons: pills */
+body.glass button{font:600 12.5px/1 var(--body);letter-spacing:0;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.07)}
+body.glass button:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.16)}
+body.glass button[aria-pressed=true]{background:rgba(255,255,255,.16);color:var(--ink);border-color:rgba(255,255,255,.22)}
+body.glass .lime{background:var(--lime);color:var(--limeink);border-color:var(--lime);font-weight:700}
+body.glass .lime:hover{background:#ffd35e;border-color:#ffd35e}
+body.glass .warn{color:var(--red);border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.08)}
+body.glass .ic{border-radius:50%;background:rgba(255,255,255,.07);border:0;padding:0}
+body.glass .ic[aria-expanded=true],body.glass .ic[aria-pressed=true]{background:rgba(255,255,255,.2);color:var(--ink)}
+
+/* top bar, tabs, banners */
+body.glass .bar{background:rgba(255,255,255,.035);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+body.glass .logo,body.glass .hash{font:700 16px/1 var(--body);letter-spacing:-.01em}
+body.glass .mini{font:600 13px/1 var(--body);letter-spacing:0;color:var(--mut)}
+body.glass #mcity{color:var(--lime)}
+body.glass .tabs{background:transparent;border-bottom:0;padding:8px 10px 2px;gap:3px}
+body.glass .tabs button{flex:1;min-height:28px;border:0;border-radius:99px;background:transparent;color:var(--mut);font:600 12.5px/1 var(--body);letter-spacing:0;padding:0 6px}
+body.glass .tabs button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+body.glass .tabs button[aria-selected=true]{color:var(--ink);background:rgba(255,255,255,.13);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+body.glass .tabs button.dot::after{background:var(--lime);box-shadow:none;top:4px;right:6px}
+body.glass .ct{background:rgba(255,107,107,.9);font:600 13px/1.25 var(--body)}
+body.glass .upd{background:var(--lime);font:600 13px/1.25 var(--body)}
+body.glass .upd button{background:var(--limeink);color:var(--lime);border-color:var(--limeink)}
+
+/* panels: frosted cards */
+body.glass .plate{background:var(--plate);border:1px solid var(--line);border-radius:var(--gr);padding:11px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.18)}
+body.glass main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
+body.glass .big,body.glass .sect{font:700 19px/1.15 var(--body);letter-spacing:-.015em}
+body.glass .sect{font-size:16px}
+body.glass .tbig{font:700 40px/1 var(--body);letter-spacing:-.03em}
+body.glass .timer{border-left:1px solid var(--line)}
+body.glass .timer.warn .tbig{color:var(--orange)}
+body.glass .timer.danger .tbig{color:var(--red)}
+body.glass #opv,body.glass #tot,body.glass .cf span{font:600 14px/1.2 var(--body)}
+
+/* bars: smooth rounded, no HUD segments */
+body.glass .hbar{height:6px;border-radius:99px;background:rgba(255,255,255,.09)}
+body.glass .hbar i{border-radius:99px;background:var(--lime)}
+body.glass .hbar::after{display:none}
+body.glass .timer.warn .hbar i{background:var(--orange)}
+body.glass .timer.danger .hbar i,body.glass .hbar.tl-jbar i{background:var(--red)}
+body.glass .tm-card.tm-done .hbar i,body.glass .hbar.gd-bar i{background:var(--good)}
+body.glass .hbar.gd-bar.gd-trunk i{background:var(--blue)}
+
+/* inputs and dropdowns */
+body.glass input[type=number],body.glass input[type=search],body.glass input[type=text],body.glass #opened,body.glass .mo-wipe input[type=date]{
+  border-radius:var(--gs);border:1px solid var(--line);background:rgba(255,255,255,.06);font:500 13.5px var(--body)}
+body.glass input:focus{outline:none;border-color:rgba(255,197,49,.6)}
+body.glass select{font:600 13px/1 var(--body);letter-spacing:0;border-radius:var(--gs);background:rgba(255,255,255,.07);border:1px solid var(--line)}
+body.glass ::picker(select){background:rgba(26,24,32,.97);border:1px solid rgba(255,255,255,.12);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+body.glass select option{font:500 13px/1.2 var(--body);letter-spacing:0;border-radius:8px}
+body.glass select option:checked{background:rgba(255,197,49,.16);color:var(--lime)}
+body.glass kbd,body.glass .wel kbd{font:600 11px/1 var(--body);border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+
+/* chips: small pills */
+body.glass .chip,body.glass .c{font:700 11.5px/1 var(--body);border-radius:99px;padding:4px 8px}
+body.glass .chip.dim,body.glass .tx em{background:rgba(255,255,255,.1);border-radius:99px;font:600 10.5px/1 var(--body)}
+body.glass .chip.red{background:rgba(255,107,107,.18);color:var(--red)}
+
+/* checklist: the paper labels and tape become glass headers */
+body.glass .lab{background:none;box-shadow:none;transform:none;padding:0;color:var(--ink);max-width:78%}
+body.glass .lab::before{display:none}
+body.glass .lab::after{width:26px;height:3px;margin-top:5px;background:var(--lime);transform:none;border-radius:99px}
+body.glass .pn{font:700 16px/1.15 var(--body);letter-spacing:-.01em}
+body.glass .nw,body.glass .gd-pick{font:700 10.5px/1 var(--body);color:var(--lime);border:1px solid rgba(255,197,49,.5);border-radius:99px;padding:4px 8px;transform:none;background:rgba(255,197,49,.1)}
+body.glass .pc{font:700 12px/1 var(--body);background:rgba(255,255,255,.1);border-radius:99px;padding:4px 8px}
+body.glass .keep{transform:none;background:rgba(255,197,49,.07);border:1px solid rgba(255,197,49,.22);color:var(--ink);border-radius:var(--gr);box-shadow:none;margin:2px 0 14px}
+body.glass .keep::before{display:none}
+body.glass .mk{font:700 12px/1 var(--body);color:var(--lime);letter-spacing:.06em;text-transform:uppercase!important}
+body.glass .ph ul,body.glass .mo-list{border-left:1px solid rgba(255,255,255,.12)}
+body.glass .ph li::before,body.glass .mo-list li::before{height:1px;background:rgba(255,255,255,.12)}
+body.glass li label{background:var(--tile);border:1px solid var(--line);border-radius:12px}
+body.glass li label:hover{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.07)}
+body.glass li input[type=checkbox]{border:1.5px solid rgba(255,255,255,.4);border-radius:7px;background:rgba(255,255,255,.04)}
+body.glass li input[type=checkbox]:checked{background:var(--lime);border-color:var(--lime)}
+body.glass .tx b{font:600 13.5px/1.3 var(--body)}
+body.glass li.done b{text-decoration-color:rgba(255,255,255,.45);text-decoration-thickness:1px}
+body.glass .chk input{accent-color:var(--lime)}
+
+/* compact strip, what's new, welcome */
+body.glass .cstrip{background:transparent}
+body.glass .cstrip b{font:700 19px/1 var(--body);letter-spacing:-.02em}
+body.glass .wn{border-left:1px solid var(--line);background:linear-gradient(135deg,rgba(255,197,49,.1),rgba(255,255,255,.04))}
+body.glass .wel-h img{border-radius:12px}
+body.glass .wel-opts{border-radius:12px}
+body.glass .wdgrow code{border-radius:var(--gs);color:var(--lime)}
+body.glass .pinbtn{border-radius:99px;border-color:var(--line)}
+body.glass.dash #settings,body.glass.dash #whatsnew{background:rgba(26,24,32,.97);border-radius:var(--gr)}
+
+/* ---- timers ---- */
+body.glass .tm-card{border-left:1px solid var(--line)}
+body.glass .tm-card.tm-on{border-color:rgba(255,255,255,.14)}
+body.glass .tm-card.tm-done{border-color:rgba(110,231,160,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(110,231,160,.12)}
+body.glass .chip.tm-blue{background:rgba(143,180,255,.18);color:var(--blue)}
+body.glass .tm-num{font:700 28px/1 var(--body);letter-spacing:-.03em}
+body.glass .tm-cnt,body.glass .tm-pr b,body.glass .tm-sst,body.glass .tm-tsum b,body.glass .tm-adv b,body.glass .tm-sn{font-family:var(--body);font-weight:600;letter-spacing:0}
+body.glass .tm-farm{border-top:1px solid var(--line)}
+body.glass .tm-bqf span{border-radius:99px;font:700 10.5px/1 var(--body)}
+body.glass .tm-adv{border-left:2px solid rgba(255,255,255,.2);border-radius:0 10px 10px 0}
+body.glass .tm-adv.tm-hot{border-left-color:var(--orange);background:rgba(255,179,92,.1)}
+body.glass .tm-add{border-style:dashed;border-color:rgba(255,255,255,.16);background:transparent}
+body.glass .tm-setb{border-radius:12px;border:1px solid var(--line)}
+body.glass .tm-stop{border-radius:12px;border:1px solid var(--line);border-left:2px solid var(--lime)}
+body.glass .tm-stop.tm-wait{border-left-color:var(--blue)}
+body.glass .tm-tb{border-radius:12px}
+body.glass .tm-tb small{font:600 11.5px/1 var(--body)}
+body.glass .tm-tb.tm-tgrow{border-color:rgba(143,180,255,.45);background:rgba(143,180,255,.06)}
+body.glass .tm-tb.tm-tready{background:rgba(110,231,160,.16);border-color:rgba(110,231,160,.6);color:var(--good)}
+body.glass .tm-tb.tm-tready small{color:var(--good)}
+
+/* ---- calc / tools ---- */
+body.glass .tl-gn,body.glass .tl-split,body.glass .tl-jnext,body.glass .tl-empty,body.glass .tl-rl,body.glass .tl-dn,body.glass .tl-dpts,body.glass .tl-dv,body.glass .tl-nohack{font-family:var(--body);font-weight:600;letter-spacing:0}
+body.glass .tl-gn{font-size:14px}
+body.glass .tl-tot b,body.glass .tl-jt b,body.glass .tl-dtot b{font:700 18px/1 var(--body);letter-spacing:-.02em}
+body.glass .tl-ban{background:rgba(255,255,255,.05);border:1px solid var(--line);border-left:2px solid var(--red);border-radius:var(--gr);box-shadow:none}
+body.glass .tl-bh,body.glass .tl-by{font:700 26px/1 var(--body);letter-spacing:-.02em}
+body.glass .tl-pcat,body.glass .gd-pgn{font:700 11px/1 var(--body);letter-spacing:.1em;text-transform:uppercase!important;color:var(--lime);border-bottom:1px solid rgba(255,197,49,.3)}
+body.glass input.tl-q.tl-on,body.glass input.tl-fq.tl-on{border-color:rgba(255,197,49,.6);background:rgba(255,197,49,.08)}
+body.glass .tl-filt button[aria-pressed=true],body.glass .gd-filt button[aria-pressed=true]{background:rgba(255,197,49,.16);color:var(--lime);border-color:rgba(255,197,49,.45)}
+body.glass .lab.tl-sm{transform:none}
+
+/* ---- more ---- */
+body.glass .mo-clear{border-radius:var(--gr);font:700 15px/1.2 var(--body);background:rgba(110,231,160,.14);color:var(--good);border:1px solid rgba(110,231,160,.4);box-shadow:none}
+body.glass .mo-tick{border-color:var(--good)}
+body.glass .mo-back{border-left:1px solid var(--line);font:600 14px/1.3 var(--body)}
+body.glass .mo-tot b{font:700 22px/1 var(--body);letter-spacing:-.02em}
+body.glass .mo-range,body.glass .mo-cfq{font:600 14px/1.2 var(--body)}
+body.glass .mo-err{border-left:2px solid var(--red)}
+
+/* ---- guide ---- */
+body.glass .gd-h{border-left:1px solid var(--line)}
+body.glass .gd-h.gd-r-low{border-left:2px solid var(--blue)}
+body.glass .gd-h.gd-r-medium{border-left:2px solid var(--orange)}
+body.glass .gd-h.gd-r-high{border-left:2px solid var(--red)}
+body.glass .gd-hn,body.glass .gd-cn{font:700 15.5px/1.2 var(--body);letter-spacing:-.01em}
+body.glass .gd-stats b{font:700 16px/1 var(--body)}
+body.glass ol.gd-steps li::before{font:700 13px/1.3 var(--body);color:var(--lime)}
+body.glass .chip.gd-risk-low,body.glass .chip.gd-t2{background:rgba(143,180,255,.18);color:var(--blue)}
+body.glass .chip.gd-risk-medium{background:rgba(255,179,92,.18);color:var(--orange)}
+body.glass .chip.gd-risk-high{background:rgba(255,107,107,.18);color:var(--red)}
+body.glass .gd-noinv{font:600 14px/1.25 var(--body)}
+
+/* ---- advisor ---- */
+body.glass .ad-best{border-left:2px solid var(--lime);border-radius:0 12px 12px 0;background:rgba(255,197,49,.06)}
+body.glass .ad-best.ad-hold{border-left-color:var(--orange)}
+body.glass .ad-bs,body.glass .ad-sum,body.glass .ad-rk,body.glass .ad-pb,body.glass .ad-net,body.glass .ad-lose,body.glass .ad-need,body.glass .ad-why,
+body.glass .ad-pmsg,body.glass .ad-pwh,body.glass .ad-phr,body.glass .ad-pnone{font-family:var(--body);font-weight:600;letter-spacing:0}
+body.glass .ad-pec b{font:700 17px/1 var(--body)}
+body.glass .ad-rs{border-radius:99px;background:rgba(255,255,255,.06);border-color:var(--line)}
+
+/* ---- search ---- */
+body.glass .sr-back{background:rgba(10,9,14,.5);backdrop-filter:blur(6px)}
+body.glass .sr-panel{background:rgba(26,24,32,.96);border:1px solid rgba(255,255,255,.12);border-top:1px solid rgba(255,255,255,.12);border-radius:16px}
+body.glass .sr-row{border-radius:10px}
+body.glass .sr-row[aria-selected=true]{background:rgba(255,197,49,.1);border-left-color:var(--lime)}
+body.glass .sr-k{font:700 10.5px/1 var(--body);border-radius:99px}
+body.glass .sr-k-price{background:rgba(255,255,255,.12);color:var(--ink)}
+
+/* ---- research ---- */
+body.glass .rs-sum{border-left:2px solid var(--lime);border-radius:0 12px 12px 0;background:rgba(255,197,49,.06)}
+body.glass .rs-tn{font:700 18px/1.15 var(--body);letter-spacing:-.01em}
+body.glass .rs-nums b,body.glass .rs-c b{font:700 15px/1 var(--body)}
+body.glass .rs-ok,body.glass .rs-bad,body.glass .rs-ts,body.glass .rs-i,body.glass .rs-nr{font-family:var(--body);font-weight:600;letter-spacing:0}
+body.glass .rs-node{border-radius:9px;border-color:var(--line)}
+body.glass .rs-q{border-radius:6px}
+
+/* colorblind-friendly colors still apply on top of Glass */
+body.glass.cb{--good:#56b4e9;--red:#d55e00;--orange:#e69f00;--blue:#f0e442}
+body.glass .tools button{padding:0 11px}
+/* pin buttons: a centered icon in a round button (the pill padding above would push it off-center) */
+body.glass .pinbtn{padding:0;width:26px;height:26px;background:rgba(255,255,255,.06);color:var(--mut)}
+body.glass .pinbtn:hover{background:rgba(255,255,255,.12);color:var(--ink)}
+body.glass .pinbtn[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--limeink)}
+body.glass .pinbtn svg{display:block;width:14px;height:14px}
+body.glass .tools .pinbtn{width:30px;height:30px}
+body.glass .gd-chips .pinbtn{width:22px;height:22px}
+body.glass .gd-chips .pinbtn svg{width:12px;height:12px}
+body.glass.dash .tabs{padding-left:calc(100% * 2 / 3 + 6px)} /* dashboard: tab buttons sit over the third column */

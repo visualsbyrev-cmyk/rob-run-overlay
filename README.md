@@ -173,11 +173,10 @@ Installed copies check for updates at start, every 3 hours and when the PC wakes
 
 ## Look
 
-The styling follows Rob Run's own UI without using any of Kefir's art or logo:
+Two looks, switched in Settings → Classic look. Neither uses any of Kefir's art or logo.
 
-- The top bar and panels copy the jail-time banner: dark plates, white condensed italic caps, red highlights.
-- Bars are segmented blue like the HUD health bars, and money chips are lime like the HUD bonus badges.
-- The checklist borrows the research tree's evidence board: taped paper labels, red marker and white tree lines.
+- **Glass** (default since 0.10.0): frosted dark panels, gold highlights and a soft purple glow, rounded buttons and the Inter font. `src/glass.css` for the overlay, `src/card-glass.css` for pinned cards and the scan card. Everything in them is scoped to `body.glass` / `html.glass`, so they only override.
+- **Classic** follows Rob Run's own UI: the jail-time banner's dark plates and white condensed italic caps, red highlights, segmented blue bars like the HUD health bars, lime money chips like the HUD bonus badges, and the research tree's evidence board (taped paper labels, red marker, white tree lines) for the checklist.
 
 ## License
 
@@ -185,4 +184,4 @@ MIT. See `LICENSE`.
 
 Spoken alerts: voice by [ElevenLabs](https://elevenlabs.io) (voice "Charlie"), generated on a free plan for this free, non-commercial app.
 
-Bundled fonts in `src/fonts/` keep their own licenses: Barlow and Barlow Condensed (SIL Open Font License 1.1) and Permanent Marker (Apache License 2.0). The license texts sit next to the font files.
+Bundled fonts in `src/fonts/` keep their own licenses: Barlow, Barlow Condensed and Inter (SIL Open Font License 1.1) and Permanent Marker (Apache License 2.0). The license texts sit next to the font files.

@@ -220,6 +220,18 @@
   RR.on('prefs', applyCb);
   applyCb();
 
+  // look: Glass (default) or Classic; pins and the scan card follow through main.js
+  let lastTheme = '';
+  const applyTheme = () => {
+    const t = RR.prefs.classic ? 'classic' : 'glass';
+    document.body.classList.toggle('glass', t === 'glass');
+    if (t !== lastTheme && api && api.setTheme) api.setTheme(t);
+    lastTheme = t;
+  };
+  prefBox('#classic', 'classic');
+  RR.on('prefs', applyTheme);
+  applyTheme();
+
   // text size
   const showZoom = v => { $('#zoom').value = String(v); $('#zoomv').textContent = v + '%'; };
   $('#zoom').addEventListener('input', e => {

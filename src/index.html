@@ -13,8 +13,9 @@
 <link rel="stylesheet" href="advisor.css">
 <link rel="stylesheet" href="search.css">
 <link rel="stylesheet" href="research.css">
+<link rel="stylesheet" href="glass.css">
 </head>
-<body>
+<body class="glass">
 <header class="bar">
   <span class="hash" aria-hidden="true">#</span>
   <span class="logo">ROB RUN</span>
@@ -83,6 +84,7 @@
     <input type="range" id="op" min="35" max="100" step="1" value="94">
     <label for="zoom" class="lrow"><span class="cap">Text size</span> <output id="zoomv">100%</output></label>
     <input type="range" id="zoom" min="80" max="140" step="5" value="100">
+    <label class="chk"><input type="checkbox" id="classic"> Classic look (the old game-styled look)</label>
     <label class="chk"><input type="checkbox" id="cb"> Colorblind-friendly colors</label>
     <label class="chk"><input type="checkbox" id="snd"> Sounds (city timer and other timers)</label>
     <label class="chk"><input type="checkbox" id="toast"> Windows notifications when a timer finishes</label>

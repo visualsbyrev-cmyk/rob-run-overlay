@@ -1,4 +1,6 @@
 'use strict';
+// Glass look unless Classic is on (main.js passes ?theme=)
+if (new URLSearchParams(location.search).get('theme') !== 'classic') document.documentElement.classList.add('glass');
 // The scan card. It gets the lines of text Windows read around the mouse (positions in screen units, relative
 // to the mouse), finds the item name among them, and shows what the overlay knows about that item.
 // Data: window.RR_KEYS and window.RR_PRICES from ../prices.js. Matching is plain text work, nothing else.

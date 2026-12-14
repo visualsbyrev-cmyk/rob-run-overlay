@@ -118,3 +118,13 @@
 .tm-tb.tm-tgrow small{color:#9cc8f5}
 .tm-tb.tm-tready{background:var(--lime);border-color:var(--lime);color:#1a1d0e}
 .tm-tb.tm-tready small{color:#1a1d0e}
+/* 0.10.0: the pin sits right after the room name; the status chip goes to the right */
+.tm-head .sect{flex:0 1 auto}
+.tm-head .pinbtn{order:1}
+.tm-head .chip{order:2;margin-left:auto}
+.tm-head .tm-x{order:3}
+/* both grow rooms together */
+.tm-gtot{display:flex;flex-direction:column;gap:4px}
+.tm-gtot b{font:700 italic 17px/1.2 var(--cond);letter-spacing:.01em}
+body.glass .tm-gtot b{font:700 15px/1.3 var(--body);letter-spacing:-.01em}
+.tm-gtot[hidden]{display:none}

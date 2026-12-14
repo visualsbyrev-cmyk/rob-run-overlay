@@ -1,0 +1,25 @@
+/* Glass look for the small windows (pinned cards and the scan card). main.js adds html.glass unless
+   "Classic look" is on. Shared by pin.html and scan.html. */
+@font-face{font-family:Inter;font-style:normal;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-style:normal;font-weight:700;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+html.glass{--ink:#f1eff6;--mut:#a6a2b3;--dim:#8b879a;--lime:#ffc531;--limeink:#1a1408;--red:#ff6b6b;--orange:#ffb35c;--blue:#8fb4ff;
+  --cond:Inter,"Segoe UI",sans-serif;--body:Inter,"Segoe UI",sans-serif}
+html.glass,html.glass body{background:#16141b}
+html.glass *{font-style:normal!important}
+html.glass .card{background:
+  radial-gradient(120% 70% at 100% 0%,color-mix(in srgb,var(--acc) 16%,transparent),transparent 60%),
+  radial-gradient(90% 60% at 0% 100%,rgba(197,107,232,.12),transparent 62%),#16141b;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.1)}
+html.glass .card::before{display:none}
+html.glass .card::after{height:2px;left:14px;right:14px;border-radius:0 0 2px 2px;opacity:.85}
+html.glass h1,html.glass .big{text-transform:none;letter-spacing:-.02em;font-weight:700;text-shadow:none}
+html.glass .card.lime .big,html.glass .card.warn .big,html.glass .card.danger .big{text-shadow:0 0 18px color-mix(in srgb,var(--acc) 35%,transparent)}
+html.glass .chip{border-radius:99px;padding:4px 8px;font:700 10.5px/1 var(--body);letter-spacing:.02em;text-transform:none}
+html.glass .title,html.glass .kind{letter-spacing:.08em;font-size:11px}
+html.glass .side b,html.glass .ic b,html.glass .sell b,html.glass dd.money{font-weight:700;letter-spacing:-.01em}
+html.glass .ic,html.glass .heroimg{border-radius:12px}
+html.glass .ico{border-radius:8px}
+html.glass #x{border-radius:99px}
+html.glass .bar{height:6px;border-radius:99px;-webkit-mask:none;background:rgba(255,255,255,.09)}
+html.glass .bar i{border-radius:99px;background:var(--acc);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 45%,transparent)}

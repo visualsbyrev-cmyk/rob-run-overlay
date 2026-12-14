@@ -192,7 +192,7 @@ function createWindow() {
     movable: !cfg.locked,
     alwaysOnTop: true,
     show: false,
-    backgroundColor: '#3c3b39',
+    backgroundColor: cfg.theme === 'classic' ? '#3c3b39' : '#16141b',
     title: 'Rob Run Overlay',
     autoHideMenuBar: true,
     webPreferences: {
@@ -635,7 +635,7 @@ function scanWindow() {
   });
   w.on('closed', () => { if (sc.win === w) { sc.win = null; sc.loaded = false; sc.shown = false; } });
   sc.loaded = false;
-  w.loadFile(path.join(__dirname, 'src', 'scan', 'scan.html'));
+  w.loadFile(path.join(__dirname, 'src', 'scan', 'scan.html'), { query: { theme: themeOf() } });
   sc.win = w;
   return w;
 }
@@ -915,7 +915,7 @@ function openPin(key, title, bounds, startHidden) {
   p.setAlwaysOnTop(true, 'screen-saver');
   p.setOpacity(clampOpacity(cfg.opacity));
   if (clickThrough) p.setIgnoreMouseEvents(true, { forward: true });
-  p.loadFile(path.join(__dirname, 'src', 'pin', 'pin.html'), { query: { title, key } });
+  p.loadFile(path.join(__dirname, 'src', 'pin', 'pin.html'), { query: { title, key, theme: themeOf() } });
   p.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   p.webContents.on('will-navigate', e => e.preventDefault());
   p.webContents.on('did-finish-load', () => {
@@ -1064,6 +1064,20 @@ ipcMain.on('overlay:opacity', (_e, v) => {
   cfg.opacity = o;
   if (win && !cfg.dash) win.setOpacity(o); // the dashboard stays fully opaque
   eachPin(p => p.setOpacity(o));
+  writeCfg();
+});
+// look: 'glass' (default) or 'classic'. The overlay window styles itself; pins and the scan card get html.glass.
+const themeOf = () => (cfg.theme === 'classic' ? 'classic' : 'glass');
+function applyTheme(wc) {
+  if (!wc || wc.isDestroyed()) return;
+  wc.executeJavaScript(`document.documentElement.classList.toggle('glass', ${themeOf() === 'glass'});void 0`, true).catch(() => {});
+}
+ipcMain.on('overlay:theme', (_e, v) => {
+  const t = v === 'classic' ? 'classic' : 'glass';
+  if (cfg.theme === t) return;
+  cfg.theme = t;
+  eachPin(p => applyTheme(p.webContents));
+  if (sc.win && !sc.win.isDestroyed()) applyTheme(sc.win.webContents);
   writeCfg();
 });
 ipcMain.on('overlay:clickthrough', (_e, on) => setClickThrough(on));

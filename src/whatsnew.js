@@ -1,6 +1,12 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.10.0', items: [
+    'New Glass look: frosted dark panels, gold highlights, rounded buttons and calmer text, inspired by RobRun Companion. Pinned cards and the scan card match.',
+    'Prefer the old game-styled look? Settings → Classic look brings it back.',
+    'With a second grow room on, a line at the top of Grow rooms counts both together, up to 12 tables: "3 of 12 tables ready · next 4:12".',
+    'Pin buttons sit right next to what they pin, and each room says whether harvests come from the game log or need a tap.'
+  ] },
   { v: '0.9.0', items: [
     'Grow tables: each room now shows its 6 tables, each with its own countdown, and a line like "2 of 6 tables ready · next 12:04 · all by 14:20". Tap a table when you harvest it. Pins show the same line.',
     'With the game log on (Settings → Game log), each table you harvest restarts by itself, and loading the contraband benches, a reactor or the freezer starts their timers too.',

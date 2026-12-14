@@ -69,5 +69,5 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-The fonts (Barlow, Barlow Condensed, Permanent Marker) are under the
+The fonts (Barlow, Barlow Condensed, Inter, Permanent Marker) are under the
 SIL Open Font License; their licenses are included with the app.

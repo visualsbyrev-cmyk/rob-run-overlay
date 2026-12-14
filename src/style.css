@@ -317,3 +317,11 @@ body.dash #settings,body.dash #whatsnew{position:fixed;z-index:5;top:96px;right:
 body.dash #whatsnew{right:auto;left:24px}
 
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+/* ---- 0.10.0: pin buttons sit next to what they pin, not against the right edge ---- */
+.pinbtn{width:24px;height:24px}
+.tl-cap{display:flex;align-items:center;gap:8px}
+.tools .pinbtn{width:30px;height:30px;margin-left:0}
+.gd-chips .pinbtn{margin-left:0}
+.ad-bh{justify-content:flex-start}
+.ad-bh .pinbtn,.ad-phd .pinbtn{margin-left:0}

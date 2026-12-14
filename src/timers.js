@@ -145,6 +145,17 @@
     return `${s.ready} of ${plural(s.n, 'table')} ready` + (s.grow ? ` · next ${dur(s.next - now)}` : '') +
       (s.grow > 1 ? ` · all by ${hhmm(s.all)}` : '') + (s.idle ? ` · ${s.idle} not tracked` : '');
   };
+  // both farms together: "3 of 12 tables ready · next 4:12 · all by 23:52" (only with a second room)
+  RR.tableTotal = () => {
+    if (!G.two) return '';
+    const now = Date.now(), all = [1, 2].map(i => tableSum(i, now));
+    if (!all.some(s => s.tracked)) return '';
+    const n = all.reduce((a, s) => a + s.n, 0), ready = all.reduce((a, s) => a + s.ready, 0);
+    const grow = all.reduce((a, s) => a + s.grow, 0), idle = all.reduce((a, s) => a + s.idle, 0);
+    const nexts = all.filter(s => s.grow).map(s => s.next), last = Math.max(0, ...all.map(s => s.all));
+    return `${ready} of ${plural(n, 'table')} ready` + (grow ? ` · next ${dur(Math.min(...nexts) - now)}` : '') +
+      (grow > 1 ? ` · all by ${hhmm(last)}` : '') + (idle ? ` · ${idle} not tracked` : '');
+  };
   const batchMs = k => TIERS[k].cycles * TIERS[k].sec * 1000;
   const shopMs = s => W.min * MIN / (1 + (s.printer ? PRINTER_PCT : 0) / 100);
   const rid = i => 'reactor-' + i;
@@ -242,8 +253,8 @@
   const toggle = (act, n, k, on, name, small, title, extra = '') => `<button type="button" class="tm-tg${extra}" data-act="${act}" data-n="${n}" data-k="${k}" aria-pressed="${on}" title="${title}"><b>${name}</b><small>${small}</small></button>`;
 
   const cityHTML = () => `<div class="plate timer" id="tm-city" data-r="city">
-      <div class="tl"><span class="cap">Time left in the city</span><span class="tbig" id="tleft" data-r="cnum">40:00</span></div>
-      <div class="tbtns"><button type="button" id="tstart" class="lime" data-act="citygo" data-r="cgo">Start</button><button type="button" id="treset" data-act="citystop">Reset</button>${RR.pins.button('timer:city', 'City timer')}</div>
+      <div class="tl"><span class="tl-cap"><span class="cap">Time left in the city</span>${RR.pins.button('timer:city', 'City timer')}</span><span class="tbig" id="tleft" data-r="cnum">40:00</span></div>
+      <div class="tbtns"><button type="button" id="tstart" class="lime" data-act="citygo" data-r="cgo">Start</button><button type="button" id="treset" data-act="citystop">Reset</button></div>
       <div class="hbar"><i id="tbar" data-r="cbar"></i></div>
       <div class="tm-cfoot"><p class="sub" id="tnote" data-r="cnote" aria-live="polite">${RR.prefs.autoLog ? CITY_NOTE.auto : CITY_NOTE.idle}</p><span class="chip tm-blue tm-auto" data-r="cauto" title="The opt-in game-log reader starts and stops this timer when you enter or leave Looty Bay"${RR.prefs.autoLog ? '' : ' hidden'}>Auto: game log</span></div>
     </div>`;
@@ -273,10 +284,10 @@
   const tablesHTML = (i, r, p) => `<div class="tm-tbls">
       <div class="tm-tsum"><b data-r="${p}tsum"></b><label class="tm-tn"><span class="cap">Tables</span><input type="number" min="1" max="${TABLES}" step="1" inputmode="numeric" data-in="tables" data-n="${i}" value="${esc(r.tables)}" aria-label="Grow tables in room ${i}"></label></div>
       <div class="tm-tlist" role="group" aria-label="Room ${i} tables">${Array.from({ length: TABLES }, (_, j) =>
-        `<button type="button" class="tm-tb" data-act="table" data-n="${i}" data-k="${j}" data-r="${p}t${j}" title="Tap when you harvest table ${j + 1}"${j < r.tables ? '' : ' hidden'}><b>T${j + 1}</b><small data-r="${p}t${j}s">—</small></button>`).join('')}</div>
+        `<button type="button" class="tm-tb" data-act="table" data-n="${i}" data-k="${j}" data-r="${p}t${j}" title="Harvested table ${j + 1}: restart its timer (the game log does this by itself when it's on)"${j < r.tables ? '' : ' hidden'}><b>T${j + 1}</b><small data-r="${p}t${j}s">—</small></button>`).join('')}</div>
     </div>`;
-  const growHTML = () => [1, 2].filter(i => i === 1 || G.two).map(growCard).join('') +
-    (G.two ? '' : '<button type="button" class="tm-add" data-act="growadd">+ Add second room</button>') +
+  const growHTML = () => '<div class="plate tm-gtot" data-r="gtot" hidden><span class="cap">Both grow rooms</span><b data-r="gtotx"></b></div>' + [1, 2].filter(i => i === 1 || G.two).map(growCard).join('') +
+    (G.two ? '' : '<button type="button" class="tm-add" data-act="growadd">+ Add second room (up to 12 tables)</button>') +
     '<p class="fine tm-note" data-r="gbon"></p>' +
     setBox('grow', 'Grow settings', field('growbase', 'Base grow time (no upgrades)', G.base) +
       '<p class="fine">Kefir publishes no grow time. 55 min matches creators\' measurements (fan + pump about 45 min); adjust if yours differ.</p>' +
@@ -395,6 +406,8 @@
   function paintGrow() {
     const c = sellCtx(), end = wipeEnd(), now = Date.now();
     let anyBushes = false;
+    const tot = RR.tableTotal();
+    if (R.gtot) { show('gtot', !!tot); txt('gtotx', tot); }
     [1, 2].forEach(i => {
       const p = 'g' + i; if (!R[p]) return;
       syncRoom(i); // upgrades or the base time may have moved the tables' ready times
@@ -402,7 +415,7 @@
       card(p, s); chip(p + 'chip', s, 'GROWING');
       // tables
       const ts = tableSum(i, now);
-      txt(p + 'tsum', ts.tracked ? RR.tableText('grow-' + i) : `${plural(r.tables, 'table')} · tap one when you harvest it${RR.prefs.autoLog && RR.prefs.autoGrow ? ', or let the game log do it' : ''}`);
+      txt(p + 'tsum', ts.tracked ? RR.tableText('grow-' + i) : (RR.prefs.autoLog && RR.prefs.autoGrow ? `${plural(r.tables, 'table')} · harvests are picked up from the game log` : `${plural(r.tables, 'table')} · tap one when you harvest it, or turn on the game log`));
       for (let j = 0; j < TABLES; j++) {
         const t = ts.list[j];
         show(p + 't' + j, j < r.tables);
@@ -692,7 +705,7 @@
     if (!root) return;
 
     root.innerHTML = lab('City timer', 'Looty Bay · 40 min') + cityHTML() +
-      lab('Grow rooms', 'Up to 2 rooms') + '<div data-sec="grow"></div>' +
+      lab('Grow rooms', '2 rooms · 12 tables max') + '<div data-sec="grow"></div>' +
       lab('Chem lab', 'Reactors · freezer') + '<div data-sec="chem"></div>' +
       lab('Contraband', '4 benches each') + '<div data-sec="shop"></div>' +
       lab('Bush respawn', 'Route order') + '<div data-sec="bush"></div>' +
