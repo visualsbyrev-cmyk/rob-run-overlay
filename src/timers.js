@@ -42,6 +42,8 @@
     { k: 'leg', name: 'Legendary', short: 'Leg.', bag: 8000, mature: 60000 }
   ];
   const MAX_BUSHES = 36; // 6 tables × 6 bushes
+  const TABLES = 6; // most a grow room holds
+  const TABLE_GAP = 4000; // game-log grow-table uses closer than this are the same table pressed twice
   const BAGS = { min: 2, max: 4, avg: 3 }; // per bush per harvest
   const RES = { max: 2, avg: 0.75 }; // next to a reservoir: 50% chance of 1–2 extra bags
   // same tables and sell-spot ids as the Calc tab's sell calculator (tools.js)
@@ -52,8 +54,6 @@
     sc2: { t: 'Sales Center L2', p: 0.20 }, high: { t: 'Highlands', p: 0.30 }
   };
   const LAST_DAY = 24 * HOUR; // last-day advice shows from here on (or earlier if selling already wins)
-  const AUTO_GAP = 2 * MIN; // game-log auto restart: at most once per room per 2 min
-  const BURST = 15000; // grow:use lines closer together than this are one visit to one room
 
   // ---- saved settings (all under tm-*) ----
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -69,6 +69,9 @@
     rooms: [0, 1].map(i => {
       const r = obj(arr(g0.rooms)[i]);
       const room = { fan: r.fan === true, pump: r.pump === true, uv: r.uv === true, res: r.res === true };
+      // tables in the room, and when each was last harvested (0 = not tracked yet)
+      room.tables = inRange(Math.round(Number(r.tables)), TABLES, 1, TABLES);
+      room.th = Array.from({ length: TABLES }, (_, j) => { const v = Number(arr(r.th)[j]); return Number.isFinite(v) && v > 0 ? v : 0; });
       let free = MAX_BUSHES;
       for (const x of RAR) { room[x.k] = Math.min(free, inRange(Math.round(Number(r[x.k])), 0, 0, MAX_BUSHES)); free -= room[x.k]; }
       return room;
@@ -103,6 +106,45 @@
   // ---- math ----
   const growPct = r => GROW_UP.reduce((s, u) => s + (r[u.k] ? u.pct : 0), 0);
   const growMs = r => G.base * MIN / (1 + growPct(r) / 100);
+
+  // ---- grow tables: each one counts down from its own harvest ----
+  // The room's timer (grow-N) follows the tables once any is tracked: it runs to the next table's ready time
+  // and shows READY (with the room's alert) while a table waits to be harvested.
+  function tableSum(i, now = Date.now()) {
+    const r = G.rooms[i - 1], ms = growMs(r);
+    const s = { n: r.tables, ready: 0, grow: 0, idle: 0, next: 0, all: 0, list: [] };
+    for (let j = 0; j < r.tables; j++) {
+      const t = r.th[j], end = t ? t + ms : 0;
+      const state = !t ? 'idle' : end <= now ? 'ready' : 'grow';
+      s[state]++;
+      if (state === 'grow') { s.next = s.next ? Math.min(s.next, end) : end; s.all = Math.max(s.all, end); }
+      s.list.push({ state, end });
+    }
+    s.tracked = s.ready + s.grow > 0;
+    return s;
+  }
+  function syncRoom(i) {
+    const r = G.rooms[i - 1], id = 'grow-' + i, now = Date.now(), s = tableSum(i, now), t = RR.timers.get(id);
+    if (!r || !s.tracked) return;
+    if (s.ready > 0) { if (!t || t.end > now) RR.timers.start(id, 0, 'Grow room ' + i, { dur: growMs(r) }); }
+    else if (!t || Math.abs(t.end - s.next) > 1500) RR.timers.start(id, s.next - now, 'Grow room ' + i, { dur: growMs(r) });
+  }
+  function harvestTable(i, j, at = Date.now()) {
+    const r = G.rooms[i - 1];
+    if (!r || j < 0 || j >= r.tables) return;
+    r.th[j] = at; saveG(); syncRoom(i);
+  }
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // "2 of 6 tables ready · next 12:04 · all by 14:20" for the card, pins and compact mode
+  RR.tableText = id => {
+    const i = Number(String(id).replace('grow-', ''));
+    if (!G.rooms[i - 1] || !(i === 1 || G.two)) return '';
+    const s = tableSum(i);
+    if (!s.tracked) return '';
+    const now = Date.now();
+    return `${s.ready} of ${plural(s.n, 'table')} ready` + (s.grow ? ` · next ${dur(s.next - now)}` : '') +
+      (s.grow > 1 ? ` · all by ${hhmm(s.all)}` : '') + (s.idle ? ` · ${s.idle} not tracked` : '');
+  };
   const batchMs = k => TIERS[k].cycles * TIERS[k].sec * 1000;
   const shopMs = s => W.min * MIN / (1 + (s.printer ? PRINTER_PCT : 0) / 100);
   const rid = i => 'reactor-' + i;
@@ -225,8 +267,14 @@
     const r = G.rooms[i - 1], p = 'g' + i;
     return `<div class="plate tm-card" data-r="${p}">${head('Grow room ' + i, p, i === 2 ? 'growdel' : '', 'grow-' + i)}
       <div class="tm-tgs" role="group" aria-label="Room ${i} upgrades">${GROW_UP.map(u => toggle('tg', i, u.k, r[u.k], u.name, `+${u.pct}%${u.need ? ' · ' + u.need : ''}`, u.title)).join('')}</div>
-      ${readout(p)}${btns('growgo', 'growstop', i, 'Harvested · start')}${farmHTML(i, r, p)}</div>`;
+      ${readout(p)}${tablesHTML(i, r, p)}${btns('growgo', 'growstop', i, 'Harvested all · start')}${farmHTML(i, r, p)}</div>`;
   };
+  // one button per table: tap it when you harvest that table (the game log can do it for you)
+  const tablesHTML = (i, r, p) => `<div class="tm-tbls">
+      <div class="tm-tsum"><b data-r="${p}tsum"></b><label class="tm-tn"><span class="cap">Tables</span><input type="number" min="1" max="${TABLES}" step="1" inputmode="numeric" data-in="tables" data-n="${i}" value="${esc(r.tables)}" aria-label="Grow tables in room ${i}"></label></div>
+      <div class="tm-tlist" role="group" aria-label="Room ${i} tables">${Array.from({ length: TABLES }, (_, j) =>
+        `<button type="button" class="tm-tb" data-act="table" data-n="${i}" data-k="${j}" data-r="${p}t${j}" title="Tap when you harvest table ${j + 1}"${j < r.tables ? '' : ' hidden'}><b>T${j + 1}</b><small data-r="${p}t${j}s">—</small></button>`).join('')}</div>
+    </div>`;
   const growHTML = () => [1, 2].filter(i => i === 1 || G.two).map(growCard).join('') +
     (G.two ? '' : '<button type="button" class="tm-add" data-act="growadd">+ Add second room</button>') +
     '<p class="fine tm-note" data-r="gbon"></p>' +
@@ -349,8 +397,19 @@
     let anyBushes = false;
     [1, 2].forEach(i => {
       const p = 'g' + i; if (!R[p]) return;
+      syncRoom(i); // upgrades or the base time may have moved the tables' ready times
       const s = st('grow-' + i), r = G.rooms[i - 1], ms = growMs(r), pct = growPct(r);
       card(p, s); chip(p + 'chip', s, 'GROWING');
+      // tables
+      const ts = tableSum(i, now);
+      txt(p + 'tsum', ts.tracked ? RR.tableText('grow-' + i) : `${plural(r.tables, 'table')} · tap one when you harvest it${RR.prefs.autoLog && RR.prefs.autoGrow ? ', or let the game log do it' : ''}`);
+      for (let j = 0; j < TABLES; j++) {
+        const t = ts.list[j];
+        show(p + 't' + j, j < r.tables);
+        if (!t) continue;
+        setCls(p + 't' + j, 'tm-tb' + (t.state === 'ready' ? ' tm-tready' : t.state === 'grow' ? ' tm-tgrow' : ''));
+        txt(p + 't' + j + 's', t.state === 'ready' ? 'READY' : t.state === 'grow' ? dur(t.end - now) : '—');
+      }
       txt(p + 'num', s.on ? dur(s.left) : s.done ? 'Harvest' : dur(ms));
       txt(p + 'a', s.end ? 'Grow time ' + dur(s.dur) : pct ? `Grow time (+${pct}%)` : 'Grow time (no upgrades)');
       txt(p + 'b', s.end ? 'Ready at ' + hhmm(s.end) : 'Not started');
@@ -444,7 +503,13 @@
   // true when the start line was spoken (RR.say is false with voice off)
   const startCity = () => { RR.timers.start('city', CITY_MS, 'City timer', { notify: false }); return RR.say('city-start'); };
   // the core speaks each finish line itself (timer id = voice line id: grow-1, reactor-1, freezer, workshop-1, ...)
-  const startGrow = n => RR.timers.start('grow-' + n, growMs(G.rooms[n - 1]), 'Grow room ' + n);
+  // the whole room at once: every table harvested now
+  const startGrow = n => {
+    const r = G.rooms[n - 1], now = Date.now();
+    r.th = r.th.map((_, j) => (j < r.tables ? now : 0)); saveG();
+    RR.timers.start('grow-' + n, growMs(r), 'Grow room ' + n);
+  };
+  const stopGrow = n => { const r = G.rooms[n - 1]; r.th = r.th.map(() => 0); saveG(); RR.timers.stop('grow-' + n); };
   const startReactor = n => RR.timers.start(rid(n), batchMs(C.reactors[n - 1].tier), 'Reactor ' + n);
   const startFreezer = () => RR.timers.start('freezer', C.freezer * MIN, 'Freezer');
   const startShop = n => RR.timers.start('workshop-' + n, shopMs(W.shops[n - 1]), 'Workshop ' + n);
@@ -472,11 +537,12 @@
         r.res = !r.res; b.setAttribute('aria-pressed', String(r.res)); saveG(); break;
       }
       case 'growgo': startGrow(n); break;
-      case 'growstop': RR.timers.stop('grow-' + n); break;
+      case 'growstop': stopGrow(n); break;
+      case 'table': harvestTable(n, Number(b.dataset.k)); logAlert('table-' + n + '-' + (Number(b.dataset.k) + 1)); break;
       case 'growadd': G.two = true; saveG(); renderSec('grow'); break;
       case 'growdel':
         if (!confirmFirst(b, RR.timers.running('grow-2'), 'Remove?')) return;
-        RR.timers.stop('grow-2'); G.two = false; saveG(); renderSec('grow'); break;
+        stopGrow(2); G.two = false; saveG(); renderSec('grow'); break;
       case 'chemgo': startReactor(n); break;
       case 'chemstop': RR.timers.stop(rid(n)); break;
       case 'chemadd': C.two = true; saveC(); renderSec('chem'); break;
@@ -546,22 +612,52 @@
   }
 
   // ---- opt-in game-log events (core emits them only while the log reader is on) ----
-  const autoAt = {}; // room -> last automatic start
-  let lastUse = 0;
-  function autoGrow() {
-    const now = Date.now(), sameVisit = now - lastUse < BURST;
-    lastUse = now;
-    // one visit = one room: harvesting 36 bushes logs many lines, which must not restart the other room too
-    if (!RR.prefs.autoGrow || sameVisit) return;
-    const rooms = growRooms().filter(i => now - (autoAt[i] || 0) >= AUTO_GAP);
-    const ready = rooms.filter(i => { const t = RR.timers.get('grow-' + i); return t && t.end <= now; })
-      .sort((a, b) => RR.timers.get('grow-' + a).end - RR.timers.get('grow-' + b).end); // finished earliest first
-    const pick = ready[0] || rooms.find(i => !RR.timers.get('grow-' + i) && bushTotal(G.rooms[i - 1]) > 0);
-    if (!pick) return;
-    autoAt[pick] = now;
-    startGrow(pick);
-    logAlert('auto-grow-' + pick);
+  // Each grow-table use in the log is one table harvested. The log doesn't say which table, so it goes to the
+  // table that has waited longest since it became ready, else to one not tracked yet, in the room you were
+  // just harvesting first. A use while every table is still growing can't be a harvest, so it's ignored.
+  let lastTable = 0, lastRoom = 0;
+  function pickTable(i, now) {
+    const s = tableSum(i, now);
+    let best = -1, bestEnd = Infinity, idle = -1;
+    s.list.forEach((t, j) => {
+      if (t.state === 'ready' && t.end < bestEnd) { best = j; bestEnd = t.end; }
+      if (t.state === 'idle' && idle < 0) idle = j;
+    });
+    return { ready: best, idle };
   }
+  function autoGrow() {
+    const now = Date.now();
+    if (!RR.prefs.autoGrow || now - lastTable < TABLE_GAP) return;
+    const rooms = growRooms();
+    const order = lastRoom && rooms.includes(lastRoom) && now - lastTable < 5 * MIN ? [lastRoom, ...rooms.filter(i => i !== lastRoom)] : rooms;
+    const picks = order.map(i => ({ i, ...pickTable(i, now) }));
+    const here = picks[0] && (picks[0].ready >= 0 ? picks[0].ready : picks[0].idle) >= 0 ? picks[0] : null;
+    const hit = here ? { i: here.i, j: here.ready >= 0 ? here.ready : here.idle }
+      : (p => (p ? { i: p.i, j: p.ready } : null))(picks.find(p => p.ready >= 0)) ||
+        (p => (p ? { i: p.i, j: p.idle } : null))(picks.find(p => p.idle >= 0));
+    if (!hit) return;
+    lastTable = now; lastRoom = hit.i;
+    harvestTable(hit.i, hit.j, now);
+    logAlert(`auto-table-${hit.i}-${hit.j + 1}`);
+  }
+  // Benches, reactors and the freezer: loading one starts its timer. Loading the 4 benches of a workshop takes
+  // a minute or two, so loads soon after an automatic start restart that same timer (ready = last crate in);
+  // a load after that goes to a workshop that is idle or finished. Running timers are never cut short otherwise.
+  const LOAD_SPAN = 3 * MIN;
+  const autoLoad = {}; // timer id -> last automatic start
+  function autoStart(ids, start, label) {
+    const now = Date.now();
+    const recent = ids.find(id => autoLoad[id] && now - autoLoad[id] < LOAD_SPAN && RR.timers.get(id) && RR.timers.get(id).end > now);
+    const free = ids.find(id => { const t = RR.timers.get(id); return !t || t.end <= now; });
+    const id = recent || free;
+    if (!id) return false;
+    autoLoad[id] = now;
+    start(id);
+    logAlert('auto-' + label + '-' + id);
+    return true;
+  }
+  const shopIds = () => [1, 2].filter(i => i === 1 || W.two).map(i => 'workshop-' + i);
+  const reactorIds = () => [1, 2].filter(i => i === 1 || C.two).map(rid);
   function onLog(e) {
     const type = e && e.type;
     if (type === 'city:enter') {
@@ -572,7 +668,16 @@
       if (!RR.timers.get('city')) return;
       RR.timers.stop('city'); logAlert('auto-city-stop');
     } else if (type === 'grow:use') autoGrow();
-    else return;
+    else if (type === 'bench:load') {
+      if (!RR.prefs.autoCargo || !autoStart(shopIds(), id => startShop(Number(id.split('-')[1])), 'bench')) return;
+    } else if (type === 'reactor:load') {
+      if (!RR.prefs.autoLab || !autoStart(reactorIds(), id => startReactor(Number(id.split('-')[1])), 'reactor')) return;
+    } else if (type === 'freezer:load' || type === 'freezer:use') {
+      // "use" means the log didn't say which way: only start a freezer that isn't already counting
+      const t = RR.timers.get('freezer');
+      if (!RR.prefs.autoLab || (type === 'freezer:use' && t && t.end > Date.now())) return;
+      if (!autoStart(['freezer'], () => startFreezer(), 'freezer')) return;
+    } else return;
     paint(true);
   }
 
@@ -603,6 +708,17 @@
     root.addEventListener('change', e => {
       const el = e.target;
       if (el.matches('input[data-in="bush"]')) { setBush(el, true); return; }
+      if (el.matches('input[data-in="tables"]')) {
+        const r = G.rooms[(Number(el.dataset.n) || 1) - 1], v = Math.round(RR.num(el.value, NaN));
+        if (r && v >= 1 && v <= TABLES && v !== r.tables) {
+          r.tables = v;
+          for (let j = v; j < TABLES; j++) r.th[j] = 0; // tables taken away stop counting
+          saveG(); syncRoom(Number(el.dataset.n) || 1);
+        }
+        if (r) el.value = String(r.tables);
+        paint(true);
+        return;
+      }
       if (el.matches('select[data-in="tier"]')) {
         C.reactors[(Number(el.dataset.n) || 1) - 1].tier = tierKey(el.value); saveC(); paint(true);
         return;

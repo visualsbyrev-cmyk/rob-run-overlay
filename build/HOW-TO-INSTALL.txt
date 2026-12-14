@@ -3,8 +3,8 @@ ROB RUN OVERLAY - HOW TO INSTALL
 
 A free, unofficial wipe companion for ROB RUN: wipe checklist, city and
 grow timers, sell/jail/raid calculators, a "what to buy next" advisor,
-prices, keys and heist guides. It's a separate window on top of the game
-and never reads or changes the game.
+prices, keys, heist guides and an item scanner. It's a separate window on
+top of the game and never touches or changes the game.
 
 Needs: Windows 10 or 11 (64-bit).
 

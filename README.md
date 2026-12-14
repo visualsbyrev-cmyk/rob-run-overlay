@@ -5,7 +5,7 @@ An unofficial companion window for Rob Run. It sits on top of the game in a sepa
 - **Wipe:** a wipe clock (enter when your server opened, or press **Now** at minute 0) and a 57-step wipe checklist that opens the phase you should be on. **New wipe** clears it, with undo.
 - **Timers:**
   - The 40-minute city timer, started with a hotkey. It turns orange at 5 minutes and red at 1, with beeps.
-  - Grow room harvest timers that adjust for the Fan, Water Pump and UV Lamp. Each room also has a farm inventory: enter your bushes by rarity to see the payout per harvest and per hour, plus last-day advice on whether to harvest or sell the bushes.
+  - Grow room harvest timers that adjust for the Fan, Water Pump and UV Lamp. Each of a room's tables has its own countdown, with a line like "2 of 6 tables ready · next 12:04 · all by 14:20": tap a table when you harvest it, or let the game log do it. Each room also has a farm inventory: enter your bushes by rarity to see the payout per harvest and per hour, plus last-day advice on whether to harvest or sell the bushes.
   - Chem lab reactor (by tier) and freezer timers.
   - Contraband bench timers (with or without the Label Printer).
   - Bush respawn timers for each stop on the route.
@@ -22,6 +22,7 @@ An unofficial companion window for Rob Run. It sits on top of the game in a sepa
   - Kefir's latest patch notes from Steam.
 
 You also get:
+- An item scanner (beta, off until you turn it on): hover a key or any item in your bag, a storage or a trunk and press **Ctrl+Shift+K**. A small card next to the mouse shows what the key opens and where, what you get from it, what to bring and what it sells for. Prices work for anything in the price list. Hover mode scans by itself whenever the mouse rests on something.
 - Spoken alerts ("Five minutes left in the city", "Grow room one is ready") and Windows notifications when a timer finishes.
 - An alert when Kefir posts new patch notes.
 - Compact mode: a thin strip with your choice of the wipe clock, city timer, next timer and next step.
@@ -37,18 +38,27 @@ Not made by or linked to Kefir. Figures are what guide creators reported in thei
 
 No. Rob Run uses Easy Anti-Cheat and bans third-party changes to the game client, visual ones included. This app stays completely separate:
 
-- It is an ordinary window that stays on top of other windows. It never opens, reads, injects into or changes the game process, its files, its memory or its network traffic.
-- It never reads your screen.
-- Every timer is started by you. Nothing is automated.
+- It is an ordinary window that stays on top of other windows. It never opens, reads, injects into or changes the game process, its memory, its install files or its network traffic.
+- It never presses keys or clicks for you.
+- It doesn't read your screen unless you turn on the item scanner (see below).
+- Timers start when you press a button or hotkey, or, if you turn on the game log, when the game's log says you did something.
 - Hotkeys use Windows' standard hotkey registration (`RegisterHotKey`), not keyboard hooks.
 - It doesn't change your crosshair, cursor or any game visuals.
 - The optional stream widget runs a read-only web server reachable only from this PC (see below).
 - To show itself when ROB RUN starts and hide when it closes, it checks the list of running program names every 10 seconds (Windows' `tasklist`, the same list Task Manager shows) for exactly `ROB RUN.exe`. It never opens, reads or touches the game process. You can turn this off in settings or the tray menu.
 - It only goes online for two things: Kefir's public patch notes from the Steam news feed (you can turn that off in settings), and checking this app's GitHub releases for updates. It never sends anything about you or your game.
 
-**One opt-in exception: the game log (beta).** In settings you can let the overlay read ROB RUN's own `Player.log` file on your PC (read-only), so the city timer starts and stops when you enter and leave Looty Bay, and a grow timer restarts when you use a grow table. It's **off by default** and should stay off until Kefir confirms it's allowed. The game may also not be writing that log at the moment.
+**Two opt-in extras, both off by default:**
 
-Even so, Kefir's rules are broad and they haven't said where the line is for separate apps. I've asked Kefir to confirm the overlay is allowed and haven't had an answer yet. Until they answer, use it at your own risk.
+- **The game log (beta).** The overlay reads ROB RUN's own `Player.log` file on your PC (`AppData\LocalLow\Kefir\ROB RUN`, read-only). The game writes a line each time you use something, so:
+  - the city timer starts and stops when you enter and leave Looty Bay;
+  - each grow table you harvest restarts that table's countdown (the log doesn't say which table, so it goes to the one that has waited longest; tap a table to fix it);
+  - loading the contraband benches starts the workshop timer, and loading a reactor or the freezer starts theirs.
+
+  Thanks to [RobRunHelper](https://github.com/michaelt604/RobRunHelper) (MIT) for mapping which log lines mean what.
+- **The item scanner (beta).** When you press the scan hotkey (or rest the mouse, in hover mode), the overlay takes a picture of the screen around the mouse, the same as a screenshot, and reads the text in it with the text recognition built into Windows (`Windows.Media.Ocr`, run through Windows PowerShell). It matches the item's name against its own key and price lists and shows a small card. The picture stays on your PC (the last one is kept in the overlay's folder so you can check what it saw) and is never sent anywhere. The card itself is hidden from screen captures, so it won't show in OBS.
+
+Kefir's rules are broad and they haven't said where the line is for separate apps. I've asked Kefir to confirm the overlay is allowed and haven't had an answer yet. Until they answer, use it at your own risk.
 
 ## Setup
 
@@ -76,6 +86,8 @@ The app isn't code-signed yet, so Windows SmartScreen may say "Windows protected
 | Not set | Show the overlay and go to the next tab |
 | Not set | Search: shows the overlay and focuses the search box (Esc hands focus back to the game) |
 | Not set | Second-monitor dashboard on or off |
+| Ctrl+Shift+K (set when you turn the scanner on) | Scan the item under the mouse |
+| Not set | Item scanner hover mode on or off |
 
 Change any of them in settings: press **Change** (or **Set**), then the new combo; ✕ clears one. The newer actions start unset so they never take a combo another app needs. If another app already uses a combo, settings marks it as taken.
 

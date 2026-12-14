@@ -103,3 +103,18 @@
 .tm-sst{min-width:46px;text-align:center;font:700 italic 15px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tm-sst.chip{font:700 12px/1 var(--cond)}
 .tm-stop button{min-height:26px;padding:0 8px;font-size:12px}
+
+/* grow tables: one button per table, tapped on harvest; lime when ready, blue while growing */
+.tm-tbls{display:flex;flex-direction:column;gap:6px}
+.tm-tsum{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tm-tsum b{flex:1;min-width:0;font:700 italic 15px/1.15 var(--cond);letter-spacing:.02em;color:var(--ink)}
+.tm-tn{display:flex;align-items:center;gap:5px;flex:none}
+.tm-tn input{width:46px}
+.tm-tlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tm-tb{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:32px;padding:0 8px}
+.tm-tb b{font-weight:700}
+.tm-tb small{font:700 italic 13px/1 var(--cond);font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--mut);text-transform:none}
+.tm-tb.tm-tgrow{border-color:color-mix(in srgb,var(--blue) 70%,transparent)}
+.tm-tb.tm-tgrow small{color:#9cc8f5}
+.tm-tb.tm-tready{background:var(--lime);border-color:var(--lime);color:#1a1d0e}
+.tm-tb.tm-tready small{color:#1a1d0e}

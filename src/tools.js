@@ -558,13 +558,14 @@
         ${p.note ? `<p class="tl-pnote">${esc(p.note)}</p>` : ''}</div>`).join('')).join('');
 
     const KT = [
-      { type: 'room', t: 'Room keys', d: 'Open a locked or hidden room.' },
+      { type: 'room', t: 'Room keys', d: 'Epic unless marked. Open a locked or hidden room.' },
       { type: 'safe', t: 'Safe keys', d: 'Uncommon, $500 each. Each opens one safe.' },
       { type: 'keycard', t: 'Keycards', d: 'Legendary, random find.' },
       { type: 'id', t: 'ID cards', d: 'Exotic, barter only.' },
+      { type: 'barter', t: 'Barter items', d: 'Fill them, then barter.' },
       { type: 'tool', t: 'Tools', d: 'No key needed.' }
     ];
-    const keyText = k => [k.place, k.opens, k.tier, k.note, k.type].filter(Boolean).join(' ').toLowerCase();
+    const keyText = k => [k.place, k.opens, k.tier, k.note, k.type, k.game, k.get, k.inside, k.bldg].filter(Boolean).join(' ').toLowerCase();
     const keyGroups = KT.map(g => {
       const list = KEYS.filter(k => k.type === g.type);
       if (!list.length) return '';
@@ -572,7 +573,7 @@
         <div class="tl-head tl-khead"><span class="lab tl-sm"><span class="pn">${esc(g.t)}</span></span><span class="tl-kd">${esc(g.d)}</span></div>
         <div class="plate tl-klist">${list.map(k => `<div class="tl-kr" data-q="${esc(keyText(k))}">
           <b class="tl-pn">${esc(k.place)}</b><span class="tl-chips">${tierChip(k.tier)}${k.fence != null ? `<span class="chip tl-pc"><i>Fence</i> ${RR.money(k.fence)}</span>` : ''}</span>
-          <p class="tl-pnote"><span class="tl-op">${esc(k.opens)}</span>${k.note ? ' · ' + esc(k.note) : ''}</p></div>`).join('')}</div>
+          <p class="tl-pnote"><span class="tl-op">${esc(k.opens)}</span>${k.note ? ' · ' + esc(k.note) : ''}${k.inside ? ' · In the room: ' + esc(k.inside) : ''}${k.bldg ? ' · Building: ' + esc(k.bldg) : ''}${k.get ? ' · ' + esc(k.get) : ''}</p></div>`).join('')}</div>
       </div>`;
     }).join('');
 

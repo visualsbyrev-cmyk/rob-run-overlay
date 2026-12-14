@@ -74,7 +74,7 @@
       <label class="chk"><input type="checkbox" id="welgame"> Show when ROB RUN starts, hide when it closes</label>
       <label class="chk"><input type="checkbox" id="welstartup"> Start with Windows (waits in the tray until you play)</label>
     </div>
-    <p class="fine wel-note">Unofficial fan tool, not made by Kefir. It never reads or changes the game, but Kefir hasn't said whether overlays are allowed, so use it at your own risk.</p>
+    <p class="fine wel-note">Unofficial fan tool, not made by Kefir. It never touches or changes the game, but Kefir hasn't said whether overlays are allowed, so use it at your own risk.</p>
     <div class="btnrow"><button id="welgo" type="button" class="lime">Let's go</button><button id="welwipe" type="button">Set server time</button><button id="welsite" type="button">Website</button></div>
   </section>
 
@@ -146,11 +146,20 @@
     <span class="cap">Game log (beta)</span>
     <label class="chk"><input type="checkbox" id="autolog"> Start and stop the city timer from the game's log</label>
     <label class="chk"><input type="checkbox" id="autogrow"> Restart a grow timer when you use a grow table</label>
-    <p class="fine logwarn">Off by default. Only turn it on once Kefir confirms it's allowed. It reads ROB RUN's own Player.log on your PC, read-only, and nothing else.</p>
+    <label class="chk"><input type="checkbox" id="autocargo"> Start the workshop timer when you load the contraband benches</label>
+    <label class="chk"><input type="checkbox" id="autolab"> Start the reactor and freezer timers when you load them</label>
+    <p class="fine logwarn">Off by default. It reads ROB RUN's own Player.log on your PC, read-only, and nothing else. Kefir hasn't said whether companion apps are allowed, so use it at your own risk.</p>
     <p id="logst" class="sub"></p>
 
+    <span class="cap">Item scanner (beta)</span>
+    <label class="chk"><input type="checkbox" id="scanon"> Scan the item under the mouse with a hotkey</label>
+    <label class="chk"><input type="checkbox" id="scanhover"> Hover mode: scan on its own whenever the mouse rests on something</label>
+    <p class="fine logwarn">Off by default. When you press the scan key (or rest the mouse, in hover mode) it takes a picture of the screen around the mouse, like a screenshot, and reads the item's name with the text recognition built into Windows. It then shows what that key or item opens, where, and what it sells for. Nothing leaves your PC and it never touches the game. Hover mode uses more of your CPU. Use it at your own risk.</p>
+    <p id="scanst" class="sub"></p>
+    <div class="btnrow"><button id="scanlast" type="button">Show the last scan picture</button></div>
+
     <div class="btnrow"><button id="updcheck" type="button">Check for updates</button><button id="wnbtn" type="button">What's new</button><button id="welbtn" type="button">Getting started</button><span id="ver" class="sub"></span></div>
-    <p class="fine">A separate window only. It never reads, injects into or changes Rob Run. Run the game in borderless windowed mode so this can sit on top.</p>
+    <p class="fine">A separate window only. It never touches Rob Run's process, memory or files, and it only reads the game's log or the screen if you turn those on above. Run the game in borderless windowed mode so this can sit on top.</p>
   </section>
 
   <section id="tab-wipe" class="tab">

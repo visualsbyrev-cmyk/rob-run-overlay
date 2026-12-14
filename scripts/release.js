@@ -69,7 +69,7 @@ const notes = [
   '',
   'Windows may say "Windows protected your PC" because the app isn\'t code-signed: click **More info → Run anyway**. In ROB RUN, use Borderless Windowed.',
   '',
-  'Unofficial fan tool, not made by or linked to Kefir. It never reads or changes the game, but Kefir hasn\'t said whether overlay apps are allowed: use it at your own risk.'
+  'Unofficial fan tool, not made by or linked to Kefir. It never touches or changes the game (the game-log reader and item scanner are opt-in), but Kefir hasn\'t said whether overlay apps are allowed: use it at your own risk.'
 ].join('\n');
 const notesFile = path.join(os.tmpdir(), `rro-release-${v}.md`);
 fs.writeFileSync(notesFile, notes);

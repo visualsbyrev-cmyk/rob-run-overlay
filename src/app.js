@@ -211,6 +211,8 @@
   prefBox('#palert', 'patchAlerts');
   prefBox('#voice', 'voice');
   prefBox('#autogrow', 'autoGrow');
+  prefBox('#autocargo', 'autoCargo');
+  prefBox('#autolab', 'autoLab');
 
   // colorblind-friendly palette (Okabe-Ito colors instead of red/lime)
   const applyCb = () => document.body.classList.toggle('cb', !!RR.prefs.cb);
@@ -251,7 +253,13 @@
 
   // optional game-log reader (main process watches Player.log read-only while this is on)
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`; };
-  const LOG_WORDS = { 'city:enter': 'entered the city', 'city:leave': 'left the city', 'grow:use': 'used a grow table' };
+  const LOG_WORDS = {
+    'city:enter': 'entered the city', 'city:leave': 'left the city', 'grow:use': 'used a grow table',
+    'bench:load': 'loaded a contraband bench', 'bench:collect': 'took cargo off a bench',
+    'reactor:load': 'started a reactor', 'reactor:collect': 'collected from a reactor',
+    'freezer:load': 'loaded the freezer', 'freezer:collect': 'emptied the freezer', 'freezer:use': 'used the freezer',
+    'tax:collect': 'collected settlement tax'
+  };
   async function showLogStatus() {
     const el = $('#logst');
     if (!RR.prefs.autoLog) { el.textContent = 'Off.'; return; }
@@ -261,7 +269,7 @@
     else if (!s.exists) el.textContent = "Can't find Player.log yet. Start Rob Run once.";
     else if (s.lastEvent) el.textContent = `Watching. Last seen: ${LOG_WORDS[s.lastEvent.type] || s.lastEvent.type}, ${ago(s.lastEvent.at)}.`;
     else if (!s.size) el.textContent = "Watching, but the game isn't writing its log right now, so nothing will start by itself.";
-    else el.textContent = 'Watching for the city and grow tables.';
+    else el.textContent = 'Watching for the city, grow tables, benches, reactors and the freezer.';
   }
   const autoLog = $('#autolog');
   autoLog.checked = !!RR.prefs.autoLog;
@@ -274,6 +282,47 @@
   if (api && api.logWatch && RR.prefs.autoLog) api.logWatch(true).then(showLogStatus).catch(() => null);
   showLogStatus();
   setInterval(() => { if (!setPanel.hidden) showLogStatus(); }, 10000);
+
+  // ---- item scanner (main process takes the picture and reads it; a small card window shows the item) ----
+  const scanOn = $('#scanon'), scanHover = $('#scanhover');
+  let scanSt = null;
+  function showScan(s) {
+    if (s) scanSt = s;
+    s = scanSt;
+    const el = $('#scanst');
+    if (!api || !api.scanStatus) { el.textContent = 'Only works in the app.'; scanOn.disabled = scanHover.disabled = true; return; }
+    if (!s) { el.textContent = ''; return; }
+    scanOn.checked = !!s.on; scanHover.checked = !!s.hover; scanHover.disabled = !s.on;
+    $('#scanlast').hidden = !s.last;
+    if (!s.available) { el.textContent = 'Needs Windows 10 or 11.'; return; }
+    if (!s.on) { el.textContent = 'Off.'; return; }
+    const key = s.key ? pretty(s.key).join('+') : '';
+    let t = key ? `Hover an item in your bag, a storage or a trunk and press ${key}.` : 'Set a hotkey for "Scan the item under the mouse" below.';
+    if (s.hover) t += ' Hover mode is on.';
+    if (s.error) t = s.error;
+    else if (s.last && s.last.error) t += ` Last scan: ${s.last.error}`;
+    else if (s.last) t += ` Last scan: ${s.last.found ? s.last.found : 'nothing recognised'} (${(s.last.ms / 1000).toFixed(1)} s).`;
+    el.textContent = t;
+  }
+  const scanChange = async patch => {
+    if (!api || !api.scanSet) return;
+    const s = await api.scanSet(patch).catch(() => null);
+    showScan(s);
+    if (api.info) { const i = await api.info().catch(() => null); if (i) { keyState = { keys: i.keys, registered: i.registered }; renderKeys(); } }
+  };
+  scanOn.addEventListener('change', () => scanChange({ on: scanOn.checked }));
+  scanHover.addEventListener('change', () => scanChange({ hover: scanHover.checked }));
+  $('#scanlast').addEventListener('click', () => { if (api && api.scanOpenLast) api.scanOpenLast(); });
+  if (api && api.onScan) api.onScan(showScan);
+  if (api && api.onKeys) api.onKeys(k => { if (k) { keyState = k; renderKeys(); showScan(); } });
+  if (api && api.scanStatus) api.scanStatus().then(showScan).catch(() => null); else showScan(null);
+  // the scan key pressed while the scanner is off: open settings at the scanner switch
+  RR.on('hotkey', name => {
+    if (name !== 'scanoff') return;
+    if (setPanel.hidden) $('#setbtn').click();
+    scanOn.scrollIntoView({ block: 'center' });
+    $('#scanst').textContent = 'The item scanner is off. Turn it on here first.';
+  });
 
   // ---- stream widget for OBS: a local page fed by this window once a second ----
   const WDEF = { show: { wipe: true, city: true, next: true, step: false }, layout: 'row', scale: 1 };
@@ -339,7 +388,8 @@
     const id = key.slice('timer:'.length), t = RR.timers.get(id);
     const warnAt = id === 'city' ? [5 * 60 * 1000, 60 * 1000] : [];
     if (!t) return { title: '', idle: 'Not running', sub: id === 'city' ? 'Start it when you load into Looty Bay' : '' };
-    return { title: t.label, end: t.end, dur: t.dur, warnAt };
+    const tables = /^grow-/.test(id) && RR.tableText ? RR.tableText(id) : '';
+    return { title: t.label, end: t.end, dur: t.dur, warnAt, ...(tables ? { sub: tables } : {}) };
   });
   RR.pins.provide('next', () => ({ title: 'Next step', text: nextStep(), cls: 'lime' }));
   $('#tab-wipe .tools').insertAdjacentHTML('beforeend', RR.pins.button('next', 'the next step'));
@@ -489,7 +539,9 @@
     next: 'Tick the next checklist step',
     tab: 'Show the overlay and go to the next tab',
     search: 'Search (prices, cars, keys, heists, steps)',
-    dash: 'Second-monitor dashboard on or off'
+    dash: 'Second-monitor dashboard on or off',
+    scan: 'Scan the item under the mouse',
+    hover: 'Item scanner hover mode on or off'
   };
   let keyState = { keys: {}, registered: {} }, recording = null;
   const pretty = combo => String(combo || '').replace('CommandOrControl', 'Ctrl').split('+').filter(Boolean);

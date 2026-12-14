@@ -1,6 +1,6 @@
 'use strict';
 // The only bridge between the overlay page and the app: window controls, notifications,
-// patch notes and updates. Nothing here can reach the game.
+// patch notes, updates and the opt-in log reader and item scanner. Nothing here can reach the game.
 const { contextBridge, ipcRenderer } = require('electron');
 
 const pickState = s => {
@@ -44,6 +44,13 @@ contextBridge.exposeInMainWorld('overlay', {
   logWatch: on => ipcRenderer.invoke('overlay:logWatch', !!on),
   logStatus: () => ipcRenderer.invoke('overlay:logStatus'),
   onLog: fn => { ipcRenderer.on('overlay:log', (_e, ev) => fn(ev && typeof ev === 'object' ? { type: String(ev.type), at: Number(ev.at) } : null)); },
+  scanSet: patch => ipcRenderer.invoke('overlay:scanSet', {
+    ...(patch && 'on' in patch ? { on: !!patch.on } : {}), ...(patch && 'hover' in patch ? { hover: !!patch.hover } : {})
+  }),
+  scanStatus: () => ipcRenderer.invoke('overlay:scanStatus'),
+  scanOpenLast: () => ipcRenderer.send('overlay:scanOpenLast'),
+  onScan: fn => { ipcRenderer.on('overlay:scan', (_e, s) => fn(s && typeof s === 'object' ? JSON.parse(JSON.stringify(s)) : null)); },
+  onKeys: fn => { ipcRenderer.on('overlay:keys', (_e, k) => fn(k && typeof k === 'object' ? { keys: { ...k.keys }, registered: { ...k.registered } } : null)); },
   onHotkey: fn => { ipcRenderer.on('overlay:hotkey', (_e, name) => fn(String(name))); },
   onState: fn => { ipcRenderer.on('overlay:state', (_e, s) => fn(pickState(s))); },
   onUpdate: fn => { ipcRenderer.on('overlay:update', (_e, u) => fn(u && typeof u === 'object' ? { ...u } : null)); }

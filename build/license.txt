@@ -16,7 +16,10 @@ Manager shows). You can turn that off in its settings.
 WHAT IT NEVER DOES
 - It never opens, reads, injects into or changes the game, its files,
   its memory or its network traffic.
-- It never reads your screen, records your keys or plays for you.
+- It never records your keys, presses keys or plays for you.
+- It only reads your screen if you turn on the item scanner (off by
+  default): then it takes a picture around the mouse when you ask, and
+  reads it on your PC with Windows' own text recognition.
 - It never sends anything about you or your game anywhere. It only goes
   online to fetch Kefir's public patch notes from Steam and to check for
   updates of this app on GitHub (both can be turned off in settings).

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Rob Run Overlay: a free wipe companion for ROB RUN (unofficial)</title>
-<meta name="description" content="Free, open-source Windows overlay for ROB RUN: wipe checklist, timers, calculators and guides in a window on top of the game. It never reads or changes the game. Unofficial fan tool, not made by or linked to Kefir.">
+<meta name="description" content="Free, open-source Windows overlay for ROB RUN: wipe checklist, timers, calculators, guides and an item scanner in a window on top of the game. It never touches or changes the game. Unofficial fan tool, not made by or linked to Kefir.">
 <link rel="canonical" href="https://visualsbyrev-cmyk.github.io/rob-run-overlay/">
 <meta name="theme-color" content="#161618">
 <meta name="color-scheme" content="dark">
@@ -66,7 +66,7 @@
       <p class="lab unoff"><span class="pn">Unofficial fan tool · not made by or linked to Kefir</span></p>
       <h1><span class="h1a">Rob Run</span> <span class="h1b">Overlay</span></h1>
       <p class="pitch">Your ROB RUN wipe companion</p>
-      <p class="lede">Checklist, timers, calculators and guides in a window on top of the game. It's a separate window: it never reads, injects into or changes the game.</p>
+      <p class="lede">Checklist, timers, calculators, guides and an item scanner in a window on top of the game. It's a separate window: it never injects into or changes the game.</p>
 
       <div class="dl">
         <a class="btn-dl" id="dl" href="https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases/latest">
@@ -151,7 +151,7 @@
         <h3>Every timer in one place</h3>
         <ul>
           <li>40-minute city timer on a hotkey: orange at 5 minutes, red at 1.</li>
-          <li>Grow rooms with Fan, Water Pump and UV Lamp upgrades, plus payout per harvest and per hour.</li>
+          <li>Grow rooms with Fan, Water Pump and UV Lamp upgrades, a countdown for each table ("2 of 6 tables ready"), plus payout per harvest and per hour.</li>
           <li>Chem lab reactor and freezer, contraband benches and the bush route.</li>
           <li>Spoken alerts and Windows notifications when a timer is done.</li>
         </ul>
@@ -174,6 +174,7 @@
           <li>Research planner: pick anything in the Shipments tree and see every step to it, the cost, and the jail years and district level it needs, including what the "?" boxes are.</li>
           <li>A searchable price list: research, buy and sell prices for plots, buildings, upgrades, cars and parts.</li>
           <li>Every key and what it opens.</li>
+          <li>Item scanner (beta): hover a key in your bag and press <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>K</kbd> to see where it goes, what you get and what it sells for.</li>
         </ul>
       </article>
 
@@ -253,9 +254,10 @@
         <p class="big-no">No.</p>
         <p class="safe-intro">ROB RUN uses Easy Anti-Cheat and bans third-party changes to the game client, visual ones included. This app stays completely separate.</p>
         <ul class="ticks">
-          <li>It's an ordinary window that stays on top. It never opens, reads, injects into or changes the game process, its files, its memory or its network traffic.</li>
-          <li>It never reads your screen or your keys. Hotkeys use Windows' standard hotkey registration, not keyboard hooks.</li>
-          <li>Every timer is started by you. Nothing is automated.</li>
+          <li>It's an ordinary window that stays on top. It never opens, reads, injects into or changes the game process, its install files, its memory or its network traffic, and it never presses keys or clicks for you.</li>
+          <li>It never reads your keys: hotkeys use Windows' standard hotkey registration, not keyboard hooks. It only reads your screen if you turn on the item scanner: then it takes a picture around the mouse when you press the scan key (or rest the mouse, in hover mode) and reads it with Windows' own text recognition. The picture never leaves your PC.</li>
+          <li>The optional game log reader (off by default) reads ROB RUN's own Player.log, read-only, to start timers when you harvest a table, load the benches or a reactor, or enter the city.</li>
+          <li>Timers start when you press a button or hotkey, or from the game log if you turn it on. It never plays the game for you.</li>
           <li>To show itself when ROB RUN starts, it only checks the list of running program names, the same list Task Manager shows. It never opens or touches the game, and you can turn it off.</li>
           <li>It doesn't change your crosshair, cursor or any game visuals.</li>
         </ul>
@@ -263,8 +265,8 @@
 
       <div class="safe-side">
         <div class="plate note c-orange">
-          <h3 class="cap-h">One opt-in exception: the game log (beta)</h3>
-          <p>In settings you can let it read ROB RUN's own <code>Player.log</code> file (read-only), so the city timer starts and stops by itself. It's <b>off by default</b> and should stay off until Kefir confirms it's allowed.</p>
+          <h3 class="cap-h">Two opt-in extras (beta)</h3>
+          <p>In settings you can let it read ROB RUN's own <code>Player.log</code> file (read-only), so timers start by themselves, and turn on the item scanner, which reads the screen around the mouse like a screenshot. Both are <b>off by default</b>.</p>
         </div>
         <div class="plate note c-red">
           <span class="mk mk-risk" aria-hidden="true">read this</span>
@@ -326,7 +328,7 @@
       </details>
       <details>
         <summary>Will I get banned?</summary>
-        <p>Nobody can promise you won't. The overlay is a separate window that never reads, injects into or changes the game, its files, memory, network, screen or keys. But Kefir hasn't confirmed whether overlay apps are allowed, so use it at your own risk. Leave the optional game-log reader off: it's off by default.</p>
+        <p>Nobody can promise you won't. The overlay is a separate window that never injects into or changes the game, its files, memory or network, and never presses keys for you. The game log reader and the item scanner are off by default; with them on it reads the game's log file and takes pictures of your screen, like a screenshot. Kefir hasn't confirmed whether companion apps are allowed, so use it at your own risk.</p>
       </details>
       <details>
         <summary>Is there a Mac or Linux version?</summary>

@@ -124,49 +124,105 @@
   window.RR_PRICES = prices;
 
   // ---- Keys ----
-  const room = (place, opens, fence, tier) => ({ type: 'room', place, opens, tier: tier || null, fence, note: '' });
-  const safe = (place, opens, note) => ({ type: 'safe', place, opens: opens || 'Safe', tier: 'Uncommon', fence: 500, note: note || '' });
+  // game: the item's name as the game shows it (the item scanner matches on it); get: what using it gets you,
+  // from creator reports where there are any. Keycard, ID card and barter-item sell prices are the game data's
+  // (10% of the listed price), as listed by robruncompanion.com/keys, Dec 2026.
+  const room = (place, opens, fence, tier, game) => ({ type: 'room', place, opens, tier: tier || 'Epic', fence, note: '', game });
+  const safe = (place, opens, note, game) => ({ type: 'safe', place, opens: opens || 'Safe', tier: 'Uncommon', fence: 500, note: note || '', game });
   window.RR_KEYS = [
-    room('Gun Shop, West Sunny Beach', 'Locked room', 2250),
-    room('Equipment Store, West Sunny Beach', 'Locked room', 2100),
-    room('Gun Shop, East Downtown', 'Locked room', 2650),
-    room('Equipment Store, East Downtown', 'Locked room', 2250),
-    room('Gas Station, Downtown', 'Left hidden room', 2700),
-    room('Gas Station, Downtown', 'Right hidden room', 5820, 'Legendary'),
-    room('Cottage No. 5, Loraine Hills', 'Locked room', 2340),
-    room('Pharmacy, Downtown', 'Locked room', 2450),
-    room('Pharmacy, Sunny Beach', 'Locked room', 2570),
-    room('Convenience Store, North Downtown', 'Locked room', 2350),
-    room('Convenience Store, Sunny Beach', 'Locked room', 2880),
-    room('Reef Hotel, Sunny Beach', 'Locked room', 2370),
-    room('Strip Club, Sunny Beach', 'VIP room', 2570, 'Legendary'),
+    room('Gun Shop, West Sunny Beach', 'Locked room', 2250, null, 'Room Key (Gun Shop, Sunny Beach)'),
+    room('Equipment Store, West Sunny Beach', 'Locked room', 2100, null, 'Room Key (Equipment Store, Sunny Beach)'),
+    room('Gun Shop, East Downtown', 'Locked room', 2650, null, 'Room Key (Gun Shop, Downtown)'),
+    room('Equipment Store, East Downtown', 'Locked room', 2250, null, 'Room Key (Equipment Store, Downtown)'),
+    room('Gas Station, Downtown', 'Left hidden room', 2700, null, 'Room Key (left hidden room, Gas Station, Downtown)'),
+    room('Gas Station, Downtown', 'Right hidden room', 5820, 'Legendary', 'Room Key (right hidden room, Gas Station, Downtown)'),
+    room('Cottage No. 5, Loraine Hills', 'Locked room', 2340, null, 'Room Key (one of the Cottages, Loraine Hills)'),
+    room('Pharmacy, Downtown', 'Locked room', 2450, null, 'Room Key (Pharmacy, Downtown)'),
+    room('Pharmacy, Sunny Beach', 'Locked room', 2570, null, 'Room Key (Pharmacy, Sunny Beach)'),
+    room('Convenience Store, North Downtown', 'Locked room', 2350, null, 'Room Key (Convenience Store, Downtown)'),
+    room('Convenience Store, Sunny Beach', 'Locked room', 2880, null, 'Room Key (Convenience Store, Sunny Beach)'),
+    room('Reef Hotel, Sunny Beach', 'Locked room', 2370, null, 'Room Key (one of the Hotels, Sunny Beach)'),
+    room('Strip Club, Sunny Beach', 'VIP room', 2570, 'Legendary', 'Room Key (VIP room, Strip Club)'),
 
-    safe('Seasons Hotel, Sunny Beach'),
-    safe('Reef Hotel, Sunny Beach'),
-    safe('Strip Club, Sunny Beach', 'Built-in safe'),
-    safe('Convenience Store, North Downtown'),
-    safe('Pharmacy, Sunny Beach'),
-    safe('Ocean Breeze Café, Sunny Beach', 'Safe', 'On the pier.'),
-    safe("Aristocrat's Mansion, Loraine Hills", 'Built-in safe'),
-    safe('Convenience Store, Central Downtown'),
-    safe('Convenience Store, Sunny Beach'),
-    safe('Pharmacy, Downtown'),
-    safe('Rusty Burgers Café, Downtown'),
-    safe('Gas Station, Downtown'),
-    safe('Electronics Store, Sunny Beach'),
-    safe('Cottage No. 4, Loraine Hills'),
+    safe('Seasons Hotel, Sunny Beach', '', '', 'Safe Key (Seasons Hotel, Sunny Beach)'),
+    safe('Reef Hotel, Sunny Beach', '', '', 'Safe Key (Reef Hotel, Sunny Beach)'),
+    safe('Strip Club, Sunny Beach', 'Built-in safe', '', 'Safe Key (Strip Club)'),
+    safe('Convenience Store, North Downtown', '', '', 'Safe Key (Convenience Store, Northern Downtown)'),
+    safe('Pharmacy, Sunny Beach', '', '', 'Safe Key (Pharmacy, Sunny Beach)'),
+    safe('Ocean Breeze Café, Sunny Beach', 'Safe', 'On the pier.', 'Safe Key (Café on the pier, Sunny Beach)'),
+    safe("Aristocrat's Mansion, Loraine Hills", 'Built-in safe', '', 'Safe Key (Mansion, Loraine Hills)'),
+    safe('Convenience Store, Central Downtown', '', '', 'Safe Key (Convenience Store, Central Downtown)'),
+    safe('Convenience Store, Sunny Beach', '', '', 'Safe Key (Convenience Store, Sunny Beach)'),
+    safe('Pharmacy, Downtown', '', '', 'Safe Key (Pharmacy, Downtown)'),
+    safe('Rusty Burgers Café, Downtown', '', '', 'Safe Key (Café, Downtown)'),
+    safe('Gas Station, Downtown', '', '', 'Safe Key (Gas Station, Downtown)'),
+    safe('Electronics Store, Sunny Beach', '', '', 'Safe Key (Electronics Store, Sunny Beach)'),
+    safe('Cottage No. 4, Loraine Hills', '', '', 'Safe Key (one of the Cottages, Loraine Hills)'),
 
-    { type: 'keycard', place: 'Grand Hotel, Sunny Beach', opens: 'Secret warehouse', tier: 'Legendary', fence: null, note: 'Random find.' },
-    { type: 'keycard', place: 'Police Station, Parkside', opens: 'Locked room', tier: 'Legendary', fence: null, note: 'Random find.' },
-    { type: 'keycard', place: 'Cottage No. 3, Loraine Hills', opens: 'Locked room', tier: 'Legendary', fence: null, note: 'Random find.' },
-    { type: 'keycard', place: 'Art Gallery, Parkside', opens: 'Vault', tier: 'Legendary', fence: null, note: 'Random find.' },
+    { type: 'keycard', place: 'Grand Hotel, Sunny Beach', opens: 'Secret warehouse', tier: 'Legendary', fence: 5620, note: 'Random find.',
+      game: 'Keycard (secret warehouse, Grand Hotel, Sunny Beach)', get: 'The hidden warehouse on top of a Grand Hotel run, which pays about $100–160k on its own (creators).' },
+    { type: 'keycard', place: 'Police Station, Parkside', opens: 'Locked room', tier: 'Legendary', fence: 4620, note: 'Random find.',
+      game: 'Keycard (locked room, Police Station)' },
+    { type: 'keycard', place: 'Cottage No. 3, Loraine Hills', opens: 'Locked room', tier: 'Legendary', fence: 5100, note: 'Random find.',
+      game: 'Keycard (locked room, one of the Cottages, Loraine Hills)' },
+    { type: 'keycard', place: 'Art Gallery, Parkside', opens: 'Vault', tier: 'Legendary', fence: 4320, note: 'Random find.',
+      game: 'Keycard (vault, Gallery)', get: "The gallery vault. The gallery's egg ($500k+) needs a Glass Cutter, not this card." },
 
-    { type: 'id', place: 'Police Station', opens: 'Armory', tier: 'Exotic', fence: null, note: 'Barter 20 Evidence.' },
-    { type: 'id', place: 'Looty Bay Bank', opens: 'Gold vault', tier: 'Exotic', fence: null, note: 'Barter 1 filled Deposit Box Keys.' },
+    { type: 'id', place: 'Police Station', opens: 'Armory', tier: 'Exotic', fence: 7200, note: 'Barter 20 Evidence.',
+      game: 'ID Card (armory, Police Station)', get: '4 guaranteed plants (BradQuackson).' },
+    { type: 'id', place: 'Looty Bay Bank', opens: 'Gold vault', tier: 'Exotic', fence: 8200, note: 'Barter 1 filled Deposit Box Keys.',
+      game: 'ID Card (gold vault, Bank)', get: 'Gold bars, sold at the Fence. A bank vault run pays about $200k solo (Leeyum).' },
 
-    { type: 'tool', place: 'Lockpick', opens: "Doors, containers and other players' trunks, quietly", tier: null, fence: null, note: '$5k research, $99 each.' },
-    { type: 'tool', place: 'Mini Drill', opens: 'Safe locks in stores, hotels and cottages', tier: 'T2', fence: null, note: '$100k research.' },
-    { type: 'tool', place: 'Master Key', opens: "Other players' safes, security cabinets and racks", tier: 'T2', fence: null, note: '' },
-    { type: 'tool', place: 'Drill', opens: 'Bank vault, slow and noisy', tier: null, fence: null, note: 'From barter.' }
+    { type: 'barter', place: 'Deposit Box Keys', opens: 'Bank deposit boxes', tier: 'Legendary', fence: 20000, note: 'Fill it, then barter it.',
+      game: 'Deposit Box Keys', get: 'Barter one filled set for the ID Card to the bank\'s gold vault.' },
+    { type: 'barter', place: 'Code Tablet', opens: 'Glass Cutter barter', tier: 'Epic', fence: 75000, note: '$20k (blue) at the Black Market.',
+      game: 'Code Tablet', get: 'Open 4 safes to turn it green (filled), then barter filled tablets for a Glass Cutter for the gallery egg ($500k+).' },
+
+    { type: 'tool', place: 'Lockpick', opens: "Doors, containers and other players' trunks, quietly", tier: null, fence: null, note: '$5k research, $99 each.', game: 'Lockpick' },
+    { type: 'tool', place: 'Mini Drill', opens: 'Safe locks in stores, hotels and cottages', tier: 'T2', fence: null, note: '$100k research.', game: 'Mini Drill' },
+    { type: 'tool', place: 'Master Key', opens: "Other players' safes, security cabinets and racks", tier: 'T2', fence: null, note: '', game: 'Master Key' },
+    { type: 'tool', place: 'Drill', opens: 'Bank vault, slow and noisy', tier: null, fence: null, note: 'From barter.', game: 'Drill' }
   ];
+  // what's there: bldg = the whole building (wikily.gg/rob-run/locations), inside = the locked room itself
+  // (wikily.gg key pages and mobalytics.gg's Gas Station guide). Dec 2026; only the Gas Station rooms are listed room by room so far.
+  const BLDG = {
+    "Room Key (Gun Shop, Sunny Beach)": "2 safes, 6 cabinets",
+    "Room Key (Equipment Store, Sunny Beach)": "2 safes, 5 cabinets",
+    "Room Key (Gun Shop, Downtown)": "2 safes, 6 cabinets",
+    "Room Key (Equipment Store, Downtown)": "2 safes, 5 cabinets",
+    "Room Key (left hidden room, Gas Station, Downtown)": "4 safes, 9 cabinets",
+    "Room Key (right hidden room, Gas Station, Downtown)": "4 safes, 9 cabinets",
+    "Room Key (one of the Cottages, Loraine Hills)": "1 safe (Cottage No. 5)",
+    "Room Key (Pharmacy, Downtown)": "2 safes, 7 cabinets",
+    "Room Key (Pharmacy, Sunny Beach)": "2 safes, 7 cabinets",
+    "Room Key (Convenience Store, Downtown)": "2 safes, 6 cabinets",
+    "Room Key (Convenience Store, Sunny Beach)": "2 safes, 6 cabinets",
+    "Room Key (one of the Hotels, Sunny Beach)": "3 safes, 7 cabinets (Reef Hotel)",
+    "Room Key (VIP room, Strip Club)": "3 safes, 7 cabinets",
+    "Safe Key (Seasons Hotel, Sunny Beach)": "1 safe, 4 cabinets",
+    "Safe Key (Reef Hotel, Sunny Beach)": "3 safes, 7 cabinets",
+    "Safe Key (Strip Club)": "3 safes, 7 cabinets",
+    "Safe Key (Convenience Store, Northern Downtown)": "2 safes, 6 cabinets",
+    "Safe Key (Pharmacy, Sunny Beach)": "2 safes, 7 cabinets",
+    "Safe Key (Café on the pier, Sunny Beach)": "1 safe, 2 cabinets",
+    "Safe Key (Mansion, Loraine Hills)": "1 safe, 5 cabinets",
+    "Safe Key (Convenience Store, Central Downtown)": "1 safe, 4 cabinets",
+    "Safe Key (Convenience Store, Sunny Beach)": "2 safes, 6 cabinets",
+    "Safe Key (Pharmacy, Downtown)": "2 safes, 7 cabinets",
+    "Safe Key (Café, Downtown)": "1 safe, 4 cabinets",
+    "Safe Key (Gas Station, Downtown)": "4 safes, 9 cabinets",
+    "Safe Key (Electronics Store, Sunny Beach)": "1 safe, 2 cabinets",
+    "Safe Key (one of the Cottages, Loraine Hills)": "1 safe",
+    "Keycard (secret warehouse, Grand Hotel, Sunny Beach)": "2 safes, 2 cabinets",
+    "Keycard (locked room, Police Station)": "3 safes, 14 cabinets",
+    "Keycard (locked room, one of the Cottages, Loraine Hills)": "2 safes, 9 cabinets, exotic plants (Cottage No. 3)",
+    "Keycard (vault, Gallery)": "2 safes",
+    "ID Card (armory, Police Station)": "3 safes, 14 cabinets",
+    "ID Card (gold vault, Bank)": "3 safes"
+  };
+  const INSIDE = {
+    "Room Key (left hidden room, Gas Station, Downtown)": "1 large safe (powder, sometimes a growing bush), 3 cupboards or drawers, a substances (drug cargo) spot and a computer to hack. Bring a Mini Drill and a USB Hacking Tool.",
+    "Room Key (right hidden room, Gas Station, Downtown)": "2 large safes, 7 spare-parts (cargo) spots, a bank cash or gold spot, a cupboard and a computer to hack; can hold an Epic or Legendary growing bush. Bring 2 Mini Drills and a USB Hacking Tool."
+  };
+  for (const k of window.RR_KEYS) { if (BLDG[k.game]) k.bldg = BLDG[k.game]; if (INSIDE[k.game]) k.inside = INSIDE[k.game]; }
 })();

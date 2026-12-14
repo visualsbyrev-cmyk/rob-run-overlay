@@ -55,7 +55,7 @@
   // ---- preferences ----
   const DEF = {
     sound: true, toasts: true, showOnDone: false, patchNotes: true,
-    voice: true, voiceVol: 0.9, patchAlerts: true, autoLog: false, autoGrow: true,
+    voice: true, voiceVol: 0.9, patchAlerts: true, autoLog: false, autoGrow: true, autoCargo: true, autoLab: true,
     zoom: 1, cb: false, compactShow: { wipe: true, city: true, next: true, step: true }
   };
   const savedPrefs = RR.store.get('prefs', null);
@@ -125,8 +125,10 @@
   const saveT = () => RR.store.set('timers', T);
   RR.timers = {
     // opts.notify=false: no automatic "ready" notification (the module handles its own alerts)
+    // opts.dur: the full length, when the countdown starts part-way through (for the progress bar)
     start(id, ms, label, opts = {}) {
-      T[id] = { end: Date.now() + ms, dur: ms, label: label || id, fired: false, notify: opts.notify !== false };
+      const dur = Number(opts.dur) > 0 ? Math.max(Number(opts.dur), ms) : ms;
+      T[id] = { end: Date.now() + ms, dur, label: label || id, fired: false, notify: opts.notify !== false };
       saveT(); RR.emit('timers', id);
     },
     stop(id) { if (T[id]) { delete T[id]; saveT(); RR.emit('timers', id); } },

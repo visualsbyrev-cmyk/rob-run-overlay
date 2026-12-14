@@ -1,0 +1,31 @@
+/* The scan card: what an item is, in the pinned cards' look. Fixed width; the window takes the card's height. */
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:italic;font-weight:700;src:url(../fonts/barlow-condensed-latin-700-italic.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:italic;font-weight:800;src:url(../fonts/barlow-condensed-latin-800-italic.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-style:normal;font-weight:400;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-style:normal;font-weight:600;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2")}
+:root{--ink:#f4f2ee;--mut:#bdb8ae;--dim:#8d8880;--lime:#c8f03d;--blue:#3d93e6;--acc:var(--lime);--accink:#1a1d0e;
+  --cond:"Barlow Condensed","Arial Narrow",sans-serif;--body:Barlow,"Segoe UI",sans-serif}
+html,body{margin:0;background:#141416;color:var(--ink);font:13px/1.35 var(--body);overflow:hidden;user-select:none;cursor:default}
+[hidden]{display:none!important}
+
+.card{position:relative;width:300px;box-sizing:border-box;padding:12px 13px 12px;overflow:hidden;
+  background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--acc) 15%,transparent) 0%,transparent 55%),
+    linear-gradient(165deg,#252528 0%,#19191b 55%,#131315 100%)}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.028) 0 2px,transparent 2px 13px)}
+.card::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--acc);box-shadow:0 0 14px 1px color-mix(in srgb,var(--acc) 70%,transparent)}
+.card>*{position:relative}
+.card.t-unc{--acc:#7fd35b}.card.t-epic{--acc:#b07cff}.card.t-leg{--acc:#ffb02e}.card.t-exo{--acc:#ff5c8a}.card.t-none{--acc:var(--blue)}
+.card.miss{--acc:#6d6a65}
+
+.top{display:flex;align-items:center;gap:7px}
+.kind{flex:1;min-width:0;font:600 12px/1.1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.chip{flex:none;padding:3px 6px 2px;border-radius:3px;background:var(--acc);color:#111;font:700 italic 11px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase}
+h1{margin:6px 0 8px;font:800 italic 21px/1.02 var(--cond);letter-spacing:.01em;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.45);overflow-wrap:anywhere}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px}
+dt{font:600 11px/1.45 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding-top:1px}
+dd{margin:0;color:var(--ink)}
+dd b{font-weight:600}
+dd.money{font:700 italic 16px/1.2 var(--cond);letter-spacing:.02em;color:var(--acc)}
+.note{margin:8px 0 0;color:var(--mut);font-size:12px}
+.foot{margin:9px 0 0;color:var(--dim);font:600 10.5px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase}

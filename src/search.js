@@ -129,7 +129,7 @@
     }
   }
 
-  const KEY_T = { room: 'Room key', safe: 'Safe key', keycard: 'Keycard', id: 'ID card', tool: 'Tool' };
+  const KEY_T = { room: 'Room key', safe: 'Safe key', keycard: 'Keycard', id: 'ID card', barter: 'Barter item', tool: 'Tool' };
   function addKeys(add) {
     const K = window.RR_KEYS || [];
     for (const k of K) {
@@ -137,7 +137,7 @@
       add('Key', k.place, {
         sub: [KEY_T[k.type] || k.type, k.opens, k.tier].filter(Boolean).join(' · '),
         meta: k.fence != null ? [{ t: 'Fence ' + RR.money(k.fence) }] : [],
-        keys: `${k.note || ''} ${k.type === 'tool' ? '' : 'key'}`,
+        keys: `${k.note || ''} ${k.game || ''} ${k.type === 'tool' ? '' : 'key'}`,
         go: () => {
           tab('info');
           const row = () => qa(byId('tab-info'), `.tl-kg[data-kg="${CSS.escape(k.type)}"] .tl-kr`)[n];
