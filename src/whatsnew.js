@@ -4,7 +4,7 @@ window.RR_WHATSNEW = [
   { v: '0.9.0', items: [
     'Grow tables: each room now shows its 6 tables, each with its own countdown, and a line like "2 of 6 tables ready · next 12:04 · all by 14:20". Tap a table when you harvest it. Pins show the same line.',
     'With the game log on (Settings → Game log), each table you harvest restarts by itself, and loading the contraband benches, a reactor or the freezer starts their timers too.',
-    'Item scanner (beta, off until you turn it on in Settings): hover an item in your bag, a storage or a trunk and press Ctrl+Shift+K. A card shows what the key opens and where, how many safes and cabinets the building has, what\'s in the room (safes and cargo spots, where known), what to bring and what it sells for. Keys and what spawns are shown with the game's own icons. Works for anything in the price list too. Hover mode scans on its own when the mouse rests.',
+    'Item scanner (beta, off until you turn it on in Settings): hover an item in your bag, a storage or a trunk and press Ctrl+Shift+K. A card shows what the key opens and where, how many safes and cabinets the building has, what\'s in the room (safes and cargo spots, where known), what to bring and what it sells for. Keys and what spawns are shown with the game\'s own icons. Works for anything in the price list too. Hover mode scans on its own when the mouse rests.',
     'The scanner takes a picture of the screen around the mouse and reads it with Windows\' own text recognition. It never touches the game, and nothing leaves your PC.'
   ] },
   { v: '0.8.1', items: [
