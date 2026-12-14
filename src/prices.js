@@ -250,6 +250,22 @@
     const i = KEYNO[kind].findIndex(w => w && k.game.includes(w));
     if (i >= 0) ICON[k.game] = KEYFILE[kind] + (i + 1);
   }
+  // predicted haul: the building's fixed loot and the most its random finds add, from metaforge.app's heist
+  // planner (Dec 2026, Notoriety 1). Per-room values aren't published anywhere, so this is the whole building.
+  // Weed plants and reagents only come as cargo, never as loot spots, so they aren't in these figures.
+  const B$ = (min, max, finds) => ({ min, max, finds: finds || 0 });
+  const HAUL = {
+    'Gun Shop': B$(1650, 5100, 24890), 'Equipment Store': B$(1950, 5700, 30400), 'Gas Station': B$(16150, 21100, 29760),
+    'Pharmacy, Downtown': B$(1500, 3600, 25216), 'Pharmacy, Sunny': B$(2100, 6000, 25216),
+    'Convenience Store, Sunny': B$(1800, 5400, 27700), 'Convenience Store, Downtown': B$(1200, 3000, 27700),
+    'Northern Downtown': B$(1200, 3000, 27700), 'Central Downtown': B$(1650, 5100, 27700),
+    'Hotels, Sunny': B$(1050, 3900, 36936), 'Reef Hotel': B$(1050, 3900, 36936), 'Seasons Hotel': B$(950, 3700, 36936),
+    'Strip Club': B$(62690, 105840, 27700), 'locked room, one of the Cottages': B$(59204, 99504),
+    'Room Key (one of the Cottages': B$(8704, 9304), 'Safe Key (one of the Cottages': B$(300, 600), Mansion: B$(530, 980),
+    pier: B$(2550, 8700, 27700), 'Café, Downtown': B$(2250, 8100, 27700), Electronics: B$(1500, 4800, 29556),
+    'Grand Hotel': B$(63556, 118556, 34876), 'Police Station': B$(504942, 595392, 12800), Gallery: B$(10650, 15900, 27420),
+    'gold vault, Bank': B$(3626000, 3996000, 52000)
+  };
   const bldgIcons = s => {
     const out = [];
     const safe = /(\d+) safes?/.exec(s), cab = /(\d+) cabinets?/.exec(s);
@@ -264,5 +280,8 @@
     if (ROOM[k.game]) k.room = ROOM[k.game];
     k.bring = (ROOM[k.game] && ROOM[k.game].bring) || BRING[k.type] || null;
     k.icon = ICON[k.game] || null;
+    // most specific match wins (longest key), so "Convenience Store, Downtown" beats "Downtown"-only names
+    const hk = Object.keys(HAUL).filter(w => k.game && k.game.includes(w)).sort((a, b) => b.length - a.length)[0];
+    if (hk && k.type !== 'tool' && k.type !== 'barter') k.haul = HAUL[hk];
   }
 })();

@@ -695,7 +695,7 @@ ipcMain.on('scan:result', (e, res) => {
   if (SMOKE) return;
   const pt = sc.pt || screen.getCursorScreenPoint();
   const wa = screen.getDisplayNearestPoint(pt).workArea;
-  const cw = Math.min(420, Math.max(220, Math.round(Number(o.w) || 320))), ch = Math.min(560, Math.max(60, Math.round(Number(o.h) || 150)));
+  const cw = Math.min(420, Math.max(220, Math.round(Number(o.w) || 320))), ch = Math.min(Math.max(200, screen.getDisplayNearestPoint(sc.pt || screen.getCursorScreenPoint()).workArea.height - 16), Math.max(60, Math.round(Number(o.h) || 150)));
   let x = pt.x - cw - 28;
   if (x < wa.x + 4) x = Math.min(pt.x + 36, wa.x + wa.width - cw - 4);
   const y = Math.min(Math.max(wa.y + 4, pt.y - 24), wa.y + wa.height - ch - 4);
@@ -1182,7 +1182,7 @@ function smoke() {
           const scanShot = argVal('--shot-scan');
           if (scanShot && sc.win && !sc.win.isDestroyed()) {
             sc.win.setContentProtection(false);
-            sc.win.setBounds({ x: -30000, y: -32000, width: 360, height: 520 });
+            sc.win.setBounds({ x: -30000, y: -32000, width: 360, height: 760 });
             sc.win.showInactive();
             await new Promise(r => setTimeout(r, 700));
             sc.win.webContents.invalidate();

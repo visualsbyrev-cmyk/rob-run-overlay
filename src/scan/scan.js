@@ -111,6 +111,16 @@
   const ic = self => ([name, n, label]) => `<span class="ic" title="${esc(label)}">${img(name === 'self' ? self : name)}${n ? `<b>×${n}</b>` : ''}<small>${esc(label)}</small></span>`;
   const icRow = (cap, list, self) => (list && list.length ? `<div class="sec"><span class="cap">${esc(cap)}</span><div class="ics">${list.map(ic(self)).join('')}</div></div>` : '');
 
+  // predicted haul: what the room's loot sells for, weed plants and reagents left out (k.haul from prices.js)
+  function haulHTML(k) {
+    const h = k.haul;
+    if (!h) return k.type === 'tool' || k.type === 'barter' ? '' : '<div class="sell"><span class="cap">Predicted haul</span><small>Not enough published data for this room yet</small></div>';
+    const lo = Number(h.min), hi = Number(h.max), f = Number(h.finds) || 0;
+    const val = lo && hi && lo !== hi ? `${money(lo)}–${money(hi)}` : money(hi || lo);
+    return `<div class="sell"><span class="cap">Predicted haul</span><b>${val}</b>${f ? `<small>+ finds up to ${money(f)}</small>` : ''}</div>` +
+      '<p class="note dim">Whole building\'s fixed loot at Notoriety 1, weed plants and reagents left out (metaforge.app). Values for the locked room alone aren\'t published yet.</p>';
+  }
+
   function keyCard(m) {
     const k = m.key, item = k.type === 'tool' || k.type === 'barter';
     const get = k.get || (k.room ? '' : GET[k.type] ? GET[k.type](k) : '');
@@ -123,7 +133,7 @@
         ${icRow(k.room ? 'Whole building' : 'In the building', k.bldgIcons)}
         ${icRow('Bring', k.bring, k.icon)}
         ${get ? `<p class="note">${esc(get)}</p>` : ''}
-        ${k.fence != null ? `<div class="sell"><span class="cap">Sells for</span><b>${money(k.fence)}</b><small>at the Fence</small></div>` : ''}
+        ${haulHTML(k)}
         ${k.note ? `<p class="note dim">${esc(k.note)}</p>` : ''}`
     };
   }
