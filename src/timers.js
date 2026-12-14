@@ -108,8 +108,8 @@
   const growMs = r => G.base * MIN / (1 + growPct(r) / 100);
 
   // ---- grow tables: each one counts down from its own harvest ----
-  // The room's timer (grow-N) follows the tables once any is tracked: it runs to the next table's ready time
-  // and shows READY (with the room's alert) while a table waits to be harvested.
+  // The room's timer (grow-N) follows the tables once any is tracked: it runs to the last table's ready time
+  // and shows READY (with the room's alert) only when no tracked table is still growing.
   function tableSum(i, now = Date.now()) {
     const r = G.rooms[i - 1], ms = growMs(r);
     const s = { n: r.tables, ready: 0, grow: 0, idle: 0, next: 0, all: 0, list: [] };
@@ -126,8 +126,9 @@
   function syncRoom(i) {
     const r = G.rooms[i - 1], id = 'grow-' + i, now = Date.now(), s = tableSum(i, now), t = RR.timers.get(id);
     if (!r || !s.tracked) return;
-    if (s.ready > 0) { if (!t || t.end > now) RR.timers.start(id, 0, 'Grow room ' + i, { dur: growMs(r) }); }
-    else if (!t || Math.abs(t.end - s.next) > 1500) RR.timers.start(id, s.next - now, 'Grow room ' + i, { dur: growMs(r) });
+    // READY (and its alert) only once every tracked table is ready: the timer runs to the last table, not the next
+    if (s.grow === 0) { if (!t || t.end > now) RR.timers.start(id, 0, 'Grow room ' + i, { dur: growMs(r) }); }
+    else if (!t || Math.abs(t.end - s.all) > 1500) RR.timers.start(id, s.all - now, 'Grow room ' + i, { dur: growMs(r) });
   }
   function harvestTable(i, j, at = Date.now()) {
     const r = G.rooms[i - 1];

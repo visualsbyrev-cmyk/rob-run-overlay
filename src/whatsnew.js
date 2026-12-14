@@ -1,6 +1,9 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.10.5', items: [
+    'The grow room only says it\'s ready when every table is ready, instead of as soon as the first one is. The card still shows how many tables are ready and when the next one is.'
+  ] },
   { v: '0.10.4', items: [
     'Grow tables learn the real grow time: if you harvest a table the overlay thought had a little time left, it counts the harvest and shortens its grow time to match the game, so the next cycle lines up.',
     'Pressing E on a table that is clearly still growing (under three quarters done) is still ignored.'
