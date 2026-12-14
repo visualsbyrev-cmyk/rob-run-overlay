@@ -638,9 +638,14 @@
     });
     return { ready: best, idle };
   }
-  function autoGrow() {
-    const now = Date.now();
-    if (!RR.prefs.autoGrow || now - lastTable < TABLE_GAP) return;
+  // at = when the game logged it. Uses from before the newest table time are already counted (live, caught up
+  // at start, or "Harvested all"), so a restart never counts the same harvest twice.
+  function autoGrow(at) {
+    const real = Date.now();
+    const now = at && at <= real + 5000 ? Math.min(at, real) : real;
+    if (!RR.prefs.autoGrow || Math.abs(now - lastTable) < TABLE_GAP) return;
+    const newest = Math.max(0, ...growRooms().map(i => Math.max(0, ...G.rooms[i - 1].th)));
+    if (now <= newest) return;
     const rooms = growRooms();
     const order = lastRoom && rooms.includes(lastRoom) && now - lastTable < 5 * MIN ? [lastRoom, ...rooms.filter(i => i !== lastRoom)] : rooms;
     const picks = order.map(i => ({ i, ...pickTable(i, now) }));
@@ -680,7 +685,7 @@
     } else if (type === 'city:leave') {
       if (!RR.timers.get('city')) return;
       RR.timers.stop('city'); logAlert('auto-city-stop');
-    } else if (type === 'grow:use') autoGrow();
+    } else if (type === 'grow:use') autoGrow(Number(e.at) || 0);
     else if (type === 'bench:load') {
       if (!RR.prefs.autoCargo || !autoStart(shopIds(), id => startShop(Number(id.split('-')[1])), 'bench')) return;
     } else if (type === 'reactor:load') {

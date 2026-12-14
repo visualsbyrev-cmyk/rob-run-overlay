@@ -434,10 +434,16 @@ const LOG_RULES = [
   { re: /Use target: tax_point\b/, type: 'tax:collect', gap: 60 * 1000 }
 ];
 const HANDS_WAIT = 4000; // how long after a station use its hands line can still arrive
-const logW = { on: false, timer: null, pos: 0, partial: '', last: {}, lastEvent: null, size: 0, exists: false, pend: null };
-function logEmit(type) {
-  const now = Date.now();
-  logW.lastEvent = { type, at: now };
+const logW = { on: false, timer: null, pos: 0, partial: '', last: {}, lastEvent: null, size: 0, exists: false, pend: null, ts: 0, catchup: false };
+// Each entry in Player.log starts with "[2026-12-14 03:03:40.374] [frame]": events take that time, so a timer
+// starts from when you really did it, and lines read in one go still keep their own times.
+const LOG_TS = /^\[(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d(?:\.\d+)?)\]/;
+const CATCHUP_MS = 3 * 60 * 60 * 1000; // at start, harvests up to 3 h old in this game session are caught up
+const CATCHUP_TYPES = new Set(['grow:use']);
+function logEmit(type, at) {
+  const t = at || logW.ts || Date.now();
+  if (logW.catchup && (!CATCHUP_TYPES.has(type) || Date.now() - t > CATCHUP_MS)) return;
+  logW.lastEvent = { type, at: t };
   send('overlay:log', logW.lastEvent);
 }
 // a station use waiting for its hands line: "taken in hands" = cargo put down (load), "removed" = picked up
@@ -453,6 +459,8 @@ function logParse(text) {
   const lines = (logW.partial + text).split(/\r?\n/);
   logW.partial = lines.pop() || '';
   for (const line of lines) {
+    const tm = LOG_TS.exec(line);
+    if (tm) { const t = new Date(tm[1] + 'T' + tm[2]).getTime(); if (Number.isFinite(t)) logW.ts = t; continue; }
     if (logW.pend) {
       if (line.includes('Item taken in hands: ')) { logHands('taken'); continue; }
       if (line.includes('Item removed from hands: ')) { logHands('removed'); continue; }
@@ -460,7 +468,7 @@ function logParse(text) {
     }
     for (const r of LOG_RULES) {
       if (!r.re.test(line)) continue;
-      const now = Date.now();
+      const now = logW.ts || Date.now();
       if (r.gap && logW.last[r.type] && now - logW.last[r.type] < r.gap) break;
       logW.last[r.type] = now;
       if (r.hands) {
@@ -491,14 +499,33 @@ function logPoll() {
     });
   });
 }
+// Harvests made while the overlay was closed: read back through this game session's log (its last few MB)
+// and send them with their own times. The overlay skips any it already has (see timers.js autoGrow).
+function logCatchUp() {
+  if (!logW.exists || !logW.size) return;
+  const len = Math.min(logW.size, 8 * 1024 * 1024);
+  try {
+    const fd = fs.openSync(LOG_FILE, 'r');
+    const buf = Buffer.alloc(len);
+    const n = fs.readSync(fd, buf, 0, len, logW.size - len);
+    fs.closeSync(fd);
+    const text = buf.toString('utf8', 0, n);
+    logW.catchup = true; logW.partial = '';
+    logParse(len < logW.size ? text.slice(text.indexOf('\n') + 1) : text); // drop the cut first line
+    logParse('\n'); // flush the last full line
+  } catch { /* the live reader still works */ }
+  logW.catchup = false; logW.partial = ''; logW.ts = 0; logW.last = {};
+  if (logW.pend) { clearTimeout(logW.pend.timer); logW.pend = null; }
+}
 function setLogWatch(on) {
   logW.on = !!on;
   clearInterval(logW.timer);
   logW.timer = null;
   if (logW.on) {
-    try { const st = fs.statSync(LOG_FILE); logW.exists = true; logW.size = st.size; logW.pos = st.size; } // only lines written from now on
+    try { const st = fs.statSync(LOG_FILE); logW.exists = true; logW.size = st.size; logW.pos = st.size; } // live: lines written from now on
     catch { logW.exists = false; logW.size = 0; logW.pos = 0; }
-    logW.partial = '';
+    logW.partial = ''; logW.ts = 0; logW.last = {};
+    logCatchUp();
     logW.timer = setInterval(logPoll, 1000);
   }
   return logStatus();
@@ -605,9 +632,22 @@ async function scanCapture(pt) {
   const up = cs.width * 2 <= 4200 && cs.height * 2 <= 4200 ? 2 : 1; // Windows reads small text better bigger
   const big = up > 1 ? crop.resize({ width: cs.width * up, height: cs.height * up, quality: 'best' }) : crop;
   fs.mkdirSync(scanDir(), { recursive: true });
-  const file = path.join(scanDir(), 'last-scan.png');
+  // a new file each time: Windows can keep the last picture locked for a moment (Explorer's preview, the
+  // text reader closing it), and writing over a locked file fails with "UNKNOWN: unknown error"
+  const file = path.join(scanDir(), 'scan-' + Date.now() + '.png');
   fs.writeFileSync(file, big.toPNG());
+  sc.lastFile = file;
+  scanTidy(file);
   return { file, x: x1, y: y1, k: perDip * up };
+}
+
+// keep the newest few scan pictures; one that's still locked is simply left for next time
+function scanTidy(keep) {
+  fs.readdir(scanDir(), (err, names) => {
+    if (err) return;
+    const old = names.filter(n => /^(scan-\d+|last-scan)\.png$/.test(n) && path.join(scanDir(), n) !== keep).sort().reverse().slice(2);
+    for (const n of old) fs.unlink(path.join(scanDir(), n), () => {});
+  });
 }
 
 // our own windows on screen: text read inside them is the overlay's, not the game's
@@ -756,8 +796,11 @@ ipcMain.handle('overlay:scanSet', (e, patch) => (fromMain(e) ? setScan(patch && 
 ipcMain.handle('overlay:scanStatus', () => scanStatus());
 ipcMain.on('overlay:scanOpenLast', e => {
   if (!fromMain(e)) return;
-  const f = path.join(scanDir(), 'last-scan.png');
-  if (fs.existsSync(f)) shell.showItemInFolder(f);
+  let f = sc.lastFile && fs.existsSync(sc.lastFile) ? sc.lastFile : '';
+  if (!f) { // after a restart: the newest picture in the folder
+    try { const n = fs.readdirSync(scanDir()).filter(x => /^scan-\d+\.png$/.test(x)).sort().pop(); if (n) f = path.join(scanDir(), n); } catch { /* none yet */ }
+  }
+  if (f) shell.showItemInFolder(f);
 });
 
 // ---- stream widget for OBS (off unless the player turns it on) ----

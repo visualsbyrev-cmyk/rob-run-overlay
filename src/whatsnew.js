@@ -1,6 +1,11 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.10.1', items: [
+    'Grow tables catch up: harvests you made while the overlay was closed are picked up from the game log when it opens (same game session, up to 3 hours back).',
+    'Timers started from the game log now use the time the game logged, not the moment the overlay noticed.',
+    'Fixed: the item scanner could fail with "UNKNOWN: unknown error" when the last scan picture was still open in Windows.'
+  ] },
   { v: '0.10.0', items: [
     'New Glass look: frosted dark panels, gold highlights, rounded buttons and calmer text, inspired by RobRun Companion. Pinned cards and the scan card match.',
     'Prefer the old game-styled look? Settings → Classic look brings it back.',
