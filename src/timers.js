@@ -415,7 +415,7 @@
       card(p, s); chip(p + 'chip', s, 'GROWING');
       // tables
       const ts = tableSum(i, now);
-      txt(p + 'tsum', ts.tracked ? RR.tableText('grow-' + i) : (RR.prefs.autoLog && RR.prefs.autoGrow ? `${plural(r.tables, 'table')} · harvests are picked up from the game log` : `${plural(r.tables, 'table')} · tap one when you harvest it, or turn on the game log`));
+      txt(p + 'tsum', ts.tracked ? RR.tableText('grow-' + i) : (RR.prefs.autoLog && RR.prefs.autoGrow ? `${plural(r.tables, 'table')} · harvests come from the game log and fill T1 → T${r.tables} in order` : `${plural(r.tables, 'table')} · tap one when you harvest it, or turn on the game log`));
       for (let j = 0; j < TABLES; j++) {
         const t = ts.list[j];
         show(p + 't' + j, j < r.tables);
@@ -625,18 +625,19 @@
   }
 
   // ---- opt-in game-log events (core emits them only while the log reader is on) ----
-  // Each grow-table use in the log is one table harvested. The log doesn't say which table, so it goes to the
-  // table that has waited longest since it became ready, else to one not tracked yet, in the room you were
-  // just harvesting first. A use while every table is still growing can't be a harvest, so it's ignored.
+  // Each grow-table use in the log is one table harvested. The log doesn't say which table (every harvest is the
+  // same "Use target: garden_bed" line), so tables fill in number order: the lowest-numbered ready table, else the
+  // lowest not tracked yet, in the room you were just harvesting first. Harvest in the same order every time and
+  // T1-T6 match your real tables. A use while every table is still growing can't be a harvest, so it's ignored.
   let lastTable = 0, lastRoom = 0;
   function pickTable(i, now) {
     const s = tableSum(i, now);
-    let best = -1, bestEnd = Infinity, idle = -1;
+    let ready = -1, idle = -1;
     s.list.forEach((t, j) => {
-      if (t.state === 'ready' && t.end < bestEnd) { best = j; bestEnd = t.end; }
+      if (t.state === 'ready' && ready < 0) ready = j;
       if (t.state === 'idle' && idle < 0) idle = j;
     });
-    return { ready: best, idle };
+    return { ready, idle };
   }
   // at = when the game logged it. Uses from before the newest table time are already counted (live, caught up
   // at start, or "Harvested all"), so a restart never counts the same harvest twice.

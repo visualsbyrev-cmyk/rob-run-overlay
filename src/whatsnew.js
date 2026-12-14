@@ -1,6 +1,9 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.10.3', items: [
+    'Grow tables from the game log now fill in number order (T1, T2, T3...). The game doesn\'t say which table you harvested, so harvest yours in the same order each time and the timers match the real tables. Tap a table to fix one by hand.'
+  ] },
   { v: '0.10.2', items: [
     'Spoken alerts take turns: when several timers finish together, each line is said one after another instead of all at once. The same alert is never repeated while it is waiting.'
   ] },
