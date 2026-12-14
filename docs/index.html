@@ -7,7 +7,7 @@
 <title>Rob Run Overlay: a free wipe companion for ROB RUN (unofficial)</title>
 <meta name="description" content="Free, open-source Windows overlay for ROB RUN: wipe checklist, timers, calculators, guides and an item scanner in a window on top of the game. It never touches or changes the game. Unofficial fan tool, not made by or linked to Kefir.">
 <link rel="canonical" href="https://visualsbyrev-cmyk.github.io/rob-run-overlay/">
-<meta name="theme-color" content="#161618">
+<meta name="theme-color" content="#08080a">
 <meta name="color-scheme" content="dark">
 
 <meta property="og:type" content="website">
@@ -28,8 +28,8 @@
 
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<link rel="preload" href="fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
 </head>
@@ -42,54 +42,54 @@
       <img src="img/icon-180.png" width="34" height="34" alt="">
       <span>Rob Run <em>Overlay</em></span>
     </a>
+    <nav class="tabrow" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#safety">Safety</a>
+      <a href="#faq">FAQ</a>
+    </nav>
     <a class="gh" href="https://github.com/visualsbyrev-cmyk/rob-run-overlay">
       <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       <span>Source</span>
     </a>
   </div>
-  <nav class="tabs" aria-label="Sections">
-    <div class="wrap tabrow">
-      <a href="#features">Features</a>
-      <a href="#install">Install</a>
-      <a href="#safety">Safety</a>
-      <a href="#faq">FAQ</a>
-    </div>
-  </nav>
 </header>
 
 <main id="main">
 
-<!-- 1. hero -->
+<!-- 1. hero: centered headline, the overlay's own icons floating around it, the app below -->
 <section class="hero" id="top">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <p class="lab unoff"><span class="pn">Unofficial fan tool · not made by or linked to Kefir</span></p>
-      <h1><span class="h1a">Rob Run</span> <span class="h1b">Overlay</span></h1>
-      <p class="pitch">Your ROB RUN wipe companion</p>
-      <p class="lede">Checklist, timers, calculators, guides and an item scanner in a window on top of the game. It's a separate window: it never injects into or changes the game.</p>
-
-      <div class="dl">
-        <a class="btn-dl" id="dl" href="https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases/latest">
-          <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M10.5 3h3v9.4l3.4-3.4 2.1 2.1-7 7-7-7 2.1-2.1 3.4 3.4z"/><path fill="currentColor" d="M4 19h16v3H4z"/></svg>
-          <span class="btn-t"><b>Download for Windows</b><small>Installer · no admin rights needed</small></span>
-        </a>
-        <span class="stamp" aria-hidden="true">Free</span>
-      </div>
-      <p class="alt-dl"><span class="nw"><a id="dl-portable" href="https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases/latest">Portable version</a> <span id="dl-portable-size" hidden></span></span> <span class="nw"><a href="https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases">All releases</a></span></p>
-      <ul class="fp" aria-label="Download details">
-        <li id="fp-ver" hidden></li>
-        <li id="fp-size" hidden></li>
-        <li>Windows 10/11 64-bit</li>
-        <li>Free · open source</li>
-        <li id="fp-count" hidden></li>
-      </ul>
+  <div class="tiles" aria-hidden="true">
+    <span class="tile t1 c-gold" title="Timers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></span>
+    <span class="tile t2 c-green" title="Checklist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
+    <span class="tile t3 c-purple" title="Keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2M14 9l2 2"/></svg></span>
+    <span class="tile t4 c-blue" title="Pins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></span>
+    <span class="tile t5 c-orange" title="Calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg></span>
+    <span class="tile t6 c-gold" title="Grow tables"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-8"/><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7zM12 15c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5z"/></svg></span>
+  </div>
+  <div class="wrap hero-c">
+    <p class="unoff">Unofficial fan tool · not made by or linked to Kefir</p>
+    <h1>Your whole ROB RUN wipe,<br><em>in one window.</em></h1>
+    <p class="lede">Checklist, timers, what to buy next and heist guides, in a small window on top of the game. Free, open source, and it never touches the game.</p>
+    <div class="dl">
+      <a class="btn-dl" id="dl" href="https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases/latest">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zm0 13L10.5 19.6v-7H3zm8.5 1.3L21 21v-8.4h-9.5zm0-15.6v7.3H21V3z"/></svg>
+        <span class="btn-t"><b>Download for Windows</b></span>
+      </a>
     </div>
-
-    <div class="hero-art" aria-hidden="true">
-      <figure class="photo p-main"><img src="img/shot-wipe.webp" width="766" height="1286" alt="" fetchpriority="high"></figure>
-      <figure class="photo p-pin"><img src="img/shot-pin.png" width="564" height="252" alt=""></figure>
-      <span class="mk mk-pin">pin any timer</span>
-    </div>
+    <p class="alt-dl"><a class="src" href="https://github.com/visualsbyrev-cmyk/rob-run-overlay"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Read every line of the source</a></p>
+    <p class="alt-dl alt2">Prefer no installer? <a id="dl-portable" href="https://github.com/visualsbyrev-cmyk/rob-run-overlay/releases/latest">Portable version</a> <span id="dl-portable-size" hidden></span></p>
+    <ul class="fp" aria-label="Download details">
+      <li id="fp-ver" hidden></li>
+      <li id="fp-size" hidden></li>
+      <li>Windows 10/11 64-bit</li>
+      <li id="fp-count" hidden></li>
+    </ul>
+  </div>
+  <div class="wrap">
+    <figure class="appwin">
+      <a class="zoom" href="img/shot-dashboard.webp"><img src="img/shot-dashboard.webp" width="2000" height="1124" alt="The overlay on a second monitor: the wipe checklist, the city and grow room timers, and what to buy next, side by side." fetchpriority="high"></a>
+    </figure>
   </div>
 </section>
 
@@ -101,10 +101,6 @@
       <span class="pw">Real screenshots · tap to enlarge</span>
     </div>
 
-    <figure class="dash">
-      <a class="zoom photo" href="img/shot-dashboard.webp"><img src="img/shot-dashboard.webp" width="2000" height="1124" loading="lazy" decoding="async" alt="The second-monitor dashboard: the wipe checklist, the city and grow room timers and the what-to-buy-next advisor side by side on one screen."></a>
-      <figcaption><b>Second-monitor dashboard</b> The checklist, the timers and a third tab side by side on a whole screen.</figcaption>
-    </figure>
 
     <ul class="shots">
       <li>
@@ -269,7 +265,6 @@
           <p>In settings you can let it read ROB RUN's own <code>Player.log</code> file (read-only), so timers start by themselves, and turn on the item scanner, which reads the screen around the mouse like a screenshot. Both are <b>off by default</b>.</p>
         </div>
         <div class="plate note c-red">
-          <span class="mk mk-risk" aria-hidden="true">read this</span>
           <h3 class="cap-h">Use it at your own risk</h3>
           <p>Kefir's rules are broad and they haven't said where the line is for separate apps. Kefir has been asked to confirm overlay apps are allowed and hasn't answered yet. Until they do, nobody can promise it's allowed.</p>
         </div>
@@ -379,7 +374,7 @@
     </ul>
     <div class="foot-credits">
       <p>Spoken alerts: voice by <a href="https://elevenlabs.io">ElevenLabs</a>.</p>
-      <p>Fonts, bundled with their licenses: Barlow (<a href="fonts/LICENSE-barlow.txt">SIL OFL 1.1</a>), Barlow Condensed (<a href="fonts/LICENSE-barlow-condensed.txt">SIL OFL 1.1</a>) and Permanent Marker (<a href="fonts/LICENSE-permanent-marker.txt">Apache 2.0</a>).</p>
+      <p>Font: Inter (<a href="fonts/LICENSE-inter.txt">SIL OFL 1.1</a>), bundled with its license.</p>
     </div>
   </div>
 </footer>
