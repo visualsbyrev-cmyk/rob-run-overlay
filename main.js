@@ -17,7 +17,9 @@ const argVal = name => { const a = process.argv.find(x => x.startsWith(name + '=
 if (SMOKE) app.setPath('userData', argVal('--smoke-dir') || path.join(app.getPath('temp'), 'rob-run-overlay-smoke'));
 
 const APP_ID = (pkg.build && pkg.build.appId) || 'io.github.robrunoverlay';
-if (process.platform === 'win32') app.setAppUserModelId(APP_ID); // needed for Windows notifications
+// needed for Windows notifications. Unpackaged (developer) runs use their own id: Electron adds an 'Electron'
+// Start menu shortcut for it, and with the same id Windows would list the installed app as 'Electron' in search.
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? APP_ID : APP_ID + '.dev');
 
 // Hotkeys go through Windows' RegisterHotKey (Electron globalShortcut): no keyboard hooks.
 // '' = not set. The newer actions start unset so they never steal a combo another app uses.
