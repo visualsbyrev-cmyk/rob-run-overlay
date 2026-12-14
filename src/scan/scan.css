@@ -54,3 +54,8 @@ dd.money{font:700 italic 16px/1.2 var(--cond);letter-spacing:.02em;color:var(--a
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}.sell{flex-wrap:wrap;row-gap:3px}
 .sell .cap{flex-basis:100%}
 .sell b{white-space:nowrap;font-size:22px}
+
+/* the window is see-through: only the card shows, with rounded corners, so it doesn't sit in a dark box */
+html,body,html.glass,html.glass body{background:transparent!important}
+.card{border-radius:8px}
+html.glass .card{border-radius:16px}

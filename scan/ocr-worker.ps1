@@ -3,6 +3,8 @@
 # overlay saved in its own folder; it never looks at the game process or the game's files.
 # Protocol: one request per line on stdin, the full path of a PNG. One JSON answer per line on stdout:
 #   {"ok":true,"w":<px>,"h":<px>,"lines":[{"t":"text","x":0,"y":0,"w":0,"h":0}]}  or  {"ok":false,"error":"..."}
+# The request "fg" answers {"fg":"<program name>"}: the name of the program whose window is in front (like
+# Task Manager shows it), so hover scans only run while the game is the window in front. No process is opened.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 try {
@@ -31,6 +33,10 @@ try {
   }
   if (-not $engine) { $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages() }
   if (-not $engine) { throw 'No Windows text recognition language is installed. Add English in Settings > Time & language > Language.' }
+  Add-Type -Namespace RR -Name Fg -MemberDefinition @'
+[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint pid);
+'@
   [Console]::Out.WriteLine('{"ready":true,"lang":"' + $engine.RecognizerLanguage.LanguageTag + '"}')
 } catch {
   [Console]::Out.WriteLine((@{ ready = $false; error = "$($_.Exception.Message)" } | ConvertTo-Json -Compress))
@@ -43,6 +49,16 @@ while ($true) {
   $req = $req.Trim()
   if (-not $req) { continue }
   if ($req -eq 'quit') { break }
+  if ($req -eq 'fg') {
+    $name = ''
+    try {
+      $fpid = [uint32]0
+      $null = [RR.Fg]::GetWindowThreadProcessId([RR.Fg]::GetForegroundWindow(), [ref]$fpid)
+      if ($fpid) { $name = (Get-Process -Id $fpid -ErrorAction Stop).ProcessName }
+    } catch { $name = '' }
+    [Console]::Out.WriteLine((@{ fg = "$name" } | ConvertTo-Json -Compress))
+    continue
+  }
   try {
     $file = Wait-Op ([Windows.Storage.StorageFile]::GetFileFromPathAsync($req)) ([Windows.Storage.StorageFile])
     $stream = Wait-Op ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])

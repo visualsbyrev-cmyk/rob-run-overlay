@@ -1,6 +1,11 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.10.6', items: [
+    'Hover scanning only looks at the game: with another window in front (a browser, Discord, a chat) it no longer reads that window\'s text and pops up cards for it.',
+    'Hover scans need the line to be the item\'s name, so a sentence that happens to say "grow room" no longer shows the Grow Room card. The scan key still matches loosely.',
+    'The scan card no longer sits inside a dark box: only the card shows, with rounded corners.'
+  ] },
   { v: '0.10.5', items: [
     'The grow room only says it\'s ready when every table is ready, instead of as soon as the first one is. The card still shows how many tables are ready and when the next one is.'
   ] },

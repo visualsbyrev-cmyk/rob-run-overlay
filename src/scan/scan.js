@@ -1,6 +1,6 @@
 'use strict';
 // Glass look unless Classic is on (main.js passes ?theme=)
-if (new URLSearchParams(location.search).get('theme') !== 'classic') document.documentElement.classList.add('glass');
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('theme') !== 'classic') document.documentElement.classList.add('glass');
 // The scan card. It gets the lines of text Windows read around the mouse (positions in screen units, relative
 // to the mouse), finds the item name among them, and shows what the overlay knows about that item.
 // Data: window.RR_KEYS and window.RR_PRICES from ../prices.js. Matching is plain text work, nothing else.
@@ -48,6 +48,9 @@ if (new URLSearchParams(location.search).get('theme') !== 'classic') document.do
     return (2 * hit) / (tk.length + words.length);
   }
   const need = tk => (tk.length >= 3 ? 0.72 : tk.length === 2 ? 0.8 : 1);
+  // hover scans fire on their own, so they want the line to be (nearly) just the name: "the grow room" in a
+  // sentence or a menu doesn't count, "Grow Room" or "Grow Room  Epic" does
+  const needStrict = tk => (tk.length >= 3 ? 0.78 : 1);
 
   // a name can wrap onto a second line of the tooltip, so pairs of lines stacked closely are tried too
   function windows(lines) {
@@ -72,16 +75,18 @@ if (new URLSearchParams(location.search).get('theme') !== 'classic') document.do
     }
     return null;
   }
-  function match(lines) {
+  function match(lines, strict) {
     let best = null;
     for (const win of windows(lines)) {
-      const words = toks(win.map(l => l.t).join(' ')).map(fixWord);
-      if (!words.length || words.length > 16) continue;
+      const all = toks(win.map(l => l.t).join(' ')).map(fixWord);
+      if (!all.length || all.length > 16) continue;
+      const words = strict ? all.filter(w => !TIER_WORDS[w]) : all;
+      if (!words.length) continue;
       const cx = win[0].x + win[0].w / 2, cy = win[0].y + win[0].h / 2;
       const near = Math.min(Math.hypot(cx, cy), 1400) / 7000; // closer to the mouse wins a tie
       for (const c of CANDS) {
         const s = score(c.tk, words);
-        if (s < need(c.tk)) continue;
+        if (s < (strict ? needStrict(c.tk) : need(c.tk))) continue;
         // one-word names only count when the line says just that (plus a rarity), so stray words don't match
         if (c.tk.length === 1 && words.filter(w => !TIER_WORDS[w]).length !== 1) continue;
         const total = s - near + (c.kind === 'key' ? 0.02 : 0);
@@ -169,7 +174,7 @@ if (new URLSearchParams(location.search).get('theme') !== 'classic') document.do
   if (typeof module !== 'undefined' && module.exports) { module.exports = { match, windows, toks }; return; } // tests under Node
   const card = document.getElementById('card');
   window.scan.onLines(({ lines, manual, error }) => {
-    const m = error ? null : match(lines);
+    const m = error ? null : match(lines, !manual);
     if (!m && !manual) { window.scan.result({ found: false }); return; }
     const c = m ? (m.kind === 'key' ? keyCard(m) : itemCard(m)) : missCard(error);
     card.className = 'card ' + c.cls;

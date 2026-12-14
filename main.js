@@ -603,15 +603,22 @@ function ocrStart() {
     if (cb) cb({ ok: false, error: sc.error || 'The text reader stopped.' });
   });
 }
-function ocr(file) {
+function workerAsk(req, ms) {
   return new Promise(resolve => {
     ocrStart();
-    if (!sc.worker) { resolve({ ok: false, error: sc.error || 'The text reader is not available.' }); return; }
+    if (!sc.worker || sc.cb) { resolve({ ok: false, error: sc.error || 'The text reader is not available.' }); return; }
     const done = j => { clearTimeout(t); resolve(j && typeof j === 'object' ? j : { ok: false, error: 'No answer.' }); };
-    const t = setTimeout(() => { if (sc.cb === done) { sc.cb = null; ocrStop(); resolve({ ok: false, error: 'The text reader took too long.' }); } }, 15000);
+    const t = setTimeout(() => { if (sc.cb === done) { sc.cb = null; ocrStop(); resolve({ ok: false, error: 'The text reader took too long.' }); } }, ms);
     sc.cb = done;
-    try { sc.worker.stdin.write(file + '\n'); } catch (err) { sc.cb = null; clearTimeout(t); resolve({ ok: false, error: err.message }); }
+    try { sc.worker.stdin.write(req + '\n'); } catch (err) { sc.cb = null; clearTimeout(t); resolve({ ok: false, error: err.message }); }
   });
+}
+const ocr = file => workerAsk(file, 15000);
+// is the game the window in front? Only the program's name is asked for, the same as Task Manager shows it
+async function gameInFront() {
+  if (SMOKE) return true;
+  const r = await workerAsk('fg', 4000);
+  return typeof r.fg === 'string' && r.fg.toLowerCase() === GAME_EXE.replace(/\.exe$/i, '').toLowerCase();
 }
 
 // the picture: the screen the mouse is on, cut down to the box around the mouse, upscaled so small text reads well
@@ -669,7 +676,7 @@ function scanWindow() {
   if (sc.win && !sc.win.isDestroyed()) return sc.win;
   const w = new BrowserWindow({
     width: 320, height: 150, frame: false, resizable: false, movable: false, focusable: false,
-    alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: '#141416', title: 'Rob Run scan',
+    alwaysOnTop: true, skipTaskbar: true, show: false, transparent: true, backgroundColor: '#00000000', hasShadow: false, title: 'Rob Run scan',
     webPreferences: { preload: path.join(__dirname, 'scan-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, devTools: !app.isPackaged }
   });
   w.setAlwaysOnTop(true, 'screen-saver');
@@ -708,6 +715,8 @@ async function scanNow(manual) {
   sc.busy = true;
   const pt = screen.getCursorScreenPoint();
   const at = Date.now();
+  // hover scans only look at the game: with another window in front (a browser, Discord) they'd read its text
+  if (!manual && !(await gameInFront())) { sc.busy = false; sc.lastAt = Date.now(); sc.lastPt = pt; scanHide(); return; }
   try {
     const origin = testPoint() || pt;
     const cap = await scanCapture(origin);
