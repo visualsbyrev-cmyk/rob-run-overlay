@@ -100,20 +100,16 @@ h1 em{font-style:normal;color:var(--gold)}
 
 /* floating icon tiles, like app icons, gently bobbing */
 .tiles{position:absolute;inset:0;pointer-events:none;max-width:1500px;margin:0 auto}
-.tile{position:absolute;display:grid;place-items:center;width:70px;height:70px;border-radius:18px;color:var(--c);
+.tile{position:absolute;display:grid;place-items:center;width:84px;height:84px;border-radius:20px;color:var(--c);
   background:linear-gradient(160deg,#1a1a1f,#0f0f12);border:1px solid rgba(255,255,255,.08);
   box-shadow:0 14px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);animation:bob 7s ease-in-out infinite}
-.tile svg{width:32px;height:32px}
+.tile img{width:86%;height:86%;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
 .c-gold{--c:var(--gold)} .c-green{--c:var(--green)} .c-purple{--c:var(--purple)} .c-blue{--c:var(--blue)} .c-orange{--c:var(--orange)}
-.t1{left:3%;top:170px;width:86px;height:86px;border-radius:22px;rotate:-6deg}
-.t1 svg{width:40px;height:40px}
-.t2{left:17%;top:40px;width:60px;height:60px;rotate:5deg;animation-delay:-2s}
-.t2 svg{width:28px;height:28px}
+.t1{left:3%;top:160px;width:108px;height:108px;border-radius:26px;rotate:-6deg}
+.t2{left:17%;top:34px;width:76px;height:76px;rotate:5deg;animation-delay:-2s}
 .t3{left:11%;top:390px;rotate:4deg;animation-delay:-4s}
-.t4{right:17%;top:36px;width:60px;height:60px;rotate:-4deg;animation-delay:-1s}
-.t4 svg{width:28px;height:28px}
-.t5{right:3%;top:170px;width:86px;height:86px;border-radius:22px;rotate:6deg;animation-delay:-3s}
-.t5 svg{width:40px;height:40px}
+.t4{right:17%;top:34px;width:76px;height:76px;rotate:-4deg;animation-delay:-1s}
+.t5{right:3%;top:160px;width:108px;height:108px;border-radius:26px;rotate:6deg;animation-delay:-3s}
 .t6{right:11%;top:390px;rotate:-5deg;animation-delay:-5s}
 @media (max-width:1240px){.tiles{display:none}}
 @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -8px}}

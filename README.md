@@ -173,7 +173,7 @@ Installed copies check for updates at start, every 3 hours and when the PC wakes
 
 ## Look
 
-Two looks, switched in Settings → Classic look. Neither uses any of Kefir's art or logo.
+Two looks, switched in Settings → Classic look. Neither uses Kefir's logo; the item icons (scan card, website) are the game's own, © Kefir.
 
 - **Glass** (default since 0.10.0): frosted dark panels, gold highlights and a soft purple glow, rounded buttons and the Inter font. `src/glass.css` for the overlay, `src/card-glass.css` for pinned cards and the scan card. Everything in them is scoped to `body.glass` / `html.glass`, so they only override.
 - **Classic** follows Rob Run's own UI: the jail-time banner's dark plates and white condensed italic caps, red highlights, segmented blue bars like the HUD health bars, lime money chips like the HUD bonus badges, and the research tree's evidence board (taped paper labels, red marker, white tree lines) for the checklist.
