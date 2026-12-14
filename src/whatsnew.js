@@ -1,6 +1,9 @@
 'use strict';
 // "What's new" notes, newest first. Shown once after the app updates to a version listed here.
 window.RR_WHATSNEW = [
+  { v: '0.8.1', items: [
+    'Fixed: compact mode squeezed Wipe, City and Next timer into thin slivers. They show properly again, side by side.'
+  ] },
   { v: '0.8.0', items: [
     'Research planner (top of the Info tab): pick anything in the Shipments tree and see every step to it, what\'s left to pay, then the buy price, plus the jail years and district level each step needs.',
     'Enter your jail years to see which items are the "?" boxes in your tree, tick off what you\'ve researched, and open the whole tree branch by branch. Ctrl+K search finds research too.'

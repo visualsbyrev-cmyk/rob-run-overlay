@@ -1,7 +1,7 @@
 {
   "name": "rob-run-overlay",
   "productName": "Rob Run Overlay",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Unofficial wipe checklist, timers, calculators and price lookup for Rob Run, in a separate always-on-top window. It never reads, injects into or changes the game.",
   "main": "main.js",
   "author": "Rob Run Overlay contributors",

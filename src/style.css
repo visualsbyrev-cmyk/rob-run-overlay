@@ -273,7 +273,11 @@ body.cb .hbar i{background:var(--blue)}
 .wdg .lrow select{flex:0 1 170px;min-width:0}
 
 /* compact strip: cells can be switched off */
-.cstrip{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+/* a flex row, not an auto-fit grid: auto-fit with a 0 minimum made the cells 1px wide */
+body.compact .cstrip{display:flex;flex-wrap:wrap;align-content:center}
+.cstrip .cl{flex:1 1 0;min-width:0}
+.cstrip .cl>*{flex:none}
+.cstep{flex:1 1 100%}
 .cstrip [data-show][hidden]{display:none}
 
 /* six tabs fit at 300px */
